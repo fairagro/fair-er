@@ -20,6 +20,9 @@ COPY metric_mappings.py .
 COPY query_templates.py .
 COPY rdf_utils.py .
 COPY rdf_cache.py .
+COPY overview_builder.py .
+COPY overview_ui.py .
+COPY recommendations.py .
 
 # Copy directories into the container
 COPY DataQualityVocabulary/ ./DataQualityVocabulary/

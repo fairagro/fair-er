@@ -21,6 +21,8 @@ from FC_evaluation import fairchecker_evaluate_to_list, fc_evaluation_result_exa
 
 from doi_to_dqv import create_dqv_representation  # Function to generate RDF representation
 from rdf_utils import extract_scores_from_rdf  # Utility to extract scores from RDF
+from overview_builder import build_overview
+from overview_ui import render_overview
 
 DQV = Namespace("http://www.w3.org/ns/dqv#")
 
@@ -345,6 +347,12 @@ if st.session_state["dqv_by_doi"]:
         ))
     except Exception as e:
         st.error(f"Failed to build chart for {selected_doi}: {e}")
+
+    # Deterministic overview of the assessment (separate try so a problem here never hides the chart)
+    try:
+        render_overview(build_overview(st.session_state["dqv_by_doi"][selected_doi]))
+    except Exception as e:
+        st.error(f"Failed to build overview for {selected_doi}: {e}")
 elif st.session_state["evaluation_attempted"]:
     st.warning("No valid chart available.")
 
