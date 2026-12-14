@@ -1,0 +1,887 @@
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix fair: <https://fairagro.net/ontology#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix fairchecker: <https://fair-checker.france-bioinformatique.fr/data/> .
+@prefix rdf: <http://www.w3.org/1999-02-22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix voaf: <http://purl.org/vocomp/voaf#> .
+
+
+# Vocabulary header for the FAIRagro ontology namespace.
+<https://fairagro.net/ontology#> a voaf:Vocabulary ;
+    dcterms:title "FAIRagro FAIR Evaluation Ontology" ;
+    dcterms:description """
+    The vocabulary used by the FAIR Evaluation Repository (FAIR-ER): the FAIR
+    data quality metric catalog (dqv:Category, dqv:Dimension, dqv:Metric), the
+    FAIR principle scheme (skos:Concept, fair:fairPrinciples), the FAIR
+    evaluation services (prov:SoftwareAgent, see FAIR_quality_services.ttl),
+    and the two app-specific properties fair:testsPrinciple (Metric ->
+    principle concept) and fair:rawResult (QualityMeasurement -> native,
+    unnormalised service output literal).
+    """ ;
+    vann:preferredNamespacePrefix "fairagro" ;
+    vann:preferredNamespaceUri "https://fairagro.net/ontology#" .
+
+# App-specific property: links a dqv:Metric to the skos:Concept of the FAIR
+# principle (fair:principle/<code>) that the metric tests.
+fair:testsPrinciple a rdf:Property ;
+    rdfs:label "tests FAIR principle"@en ;
+    rdfs:comment "Links a dqv:Metric to the skos:Concept of the FAIR principle it tests (fair:principle/<code>, scheme fair:fairPrinciples)."@en .
+
+# App-specific property: the native, unnormalised service output of a
+# dqv:QualityMeasurement, e.g. "pass", "fail", "indeterminate" (FAIR
+# Champion), the raw earned/total ratio (F-UJI) or the raw 0/1/2
+# fail/weak/strong result (FAIR-Checker) - next to the normalised 0-1
+# dqv:value.
+fair:rawResult a rdf:Property ;
+    rdfs:label "raw result"@en ;
+    rdfs:comment "Native service output of a dqv:QualityMeasurement before normalisation to the 0-1 dqv:value scale."@en .
+
+
+fair:FAIRDataQuality a dqv:Category ;
+   skos:prefLabel "FAIR Data Quality"@en ;
+   skos:description "This category encompasses various metrics related to the FAIR principles of Findability, Accessibility, Interoperability, and Reusability, ensuring the quality and usability of data."@en .
+
+
+fair:findability a dqv:Dimension ;
+   dqv:inCategory fair:FAIRDataQuality ;
+   skos:prefLabel "Findability"@en ;
+   skos:definition "The degree to which data is easy to find for both humans and computers. Metadata and data should be easy to discover with search mechanisms and be uniquely identifiable using standard identifiers."@en .
+
+fair:accessibility a dqv:Dimension ;
+   dqv:inCategory fair:FAIRDataQuality ;
+   skos:prefLabel "Accessibility"@en ;
+   skos:definition "The degree to which data is retrievable and accessible by authorized individuals or systems. This includes providing metadata that allows data to be accessed through well-defined protocols."@en .
+
+fair:interoperability a dqv:Dimension ;
+   dqv:inCategory fair:FAIRDataQuality ;
+   skos:prefLabel "Interoperability"@en ;
+   skos:definition "The degree to which data is able to be integrated with other data and systems. This involves using shared vocabularies, ontologies, and standards to enable data exchange and reuse across different contexts."@en .
+
+fair:reusability a dqv:Dimension ;
+    dqv:inCategory fair:FAIRDataQuality ;
+    skos:prefLabel "Reusability"@en ;
+    skos:definition "The degree to which data can be reused for future research and analysis. This involves providing rich metadata, clear usage licenses, and provenance information to ensure data can be effectively reused."@en .
+
+
+# ==============================
+# FAIR principles (skos concept scheme)
+# One concept per principle code used across the three evaluation services
+# (FAIR Champion, F-UJI, FAIR-Checker); the metric -> principle link is
+# fair:testsPrinciple on the dqv:Metric nodes. Text: FAIR principles gloss
+# (Wilkinson et al. 2016) as detailed by FAIRsharing/FAIRmetrics.
+# ==============================
+
+fair:fairPrinciples a skos:ConceptScheme ;
+    skos:prefLabel "FAIR principles"@en ;
+    skos:definition "The FAIR principles and their sub-principles as tested by the evaluation services used in FAIR-ER. Each concept is linked to its FAIR dimension via skos:broader and carries its code as skos:notation."@en .
+
+<https://fairagro.net/ontology#principle/F1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:findability ;
+    skos:notation "F1" ;
+    skos:prefLabel "F1 – Unique and persistent identifiers"@en ;
+    skos:definition "Data and metadata are assigned unique and persistent identifiers, so they can be unambiguously referenced and found by both humans and machines."@en .
+
+<https://fairagro.net/ontology#principle/F2> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:findability ;
+    skos:notation "F2" ;
+    skos:prefLabel "F2 – Rich description"@en ;
+    skos:definition "Data are richly described with accurate and detailed metadata, including core citation metadata such as title, creators, publisher and publication date."@en .
+
+<https://fairagro.net/ontology#principle/F3> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:findability ;
+    skos:notation "F3" ;
+    skos:prefLabel "F3 – Data identifier in metadata"@en ;
+    skos:definition "Metadata clearly and explicitly include the identifier of the data they describe, so the metadata record and the data can be linked."@en .
+
+<https://fairagro.net/ontology#principle/F4> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:findability ;
+    skos:notation "F4" ;
+    skos:prefLabel "F4 – Searchable metadata"@en ;
+    skos:definition "Metadata are registered and indexable, so that data and metadata are discoverable by major search engines and in research data registries."@en .
+
+<https://fairagro.net/ontology#principle/A1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:accessibility ;
+    skos:notation "A1" ;
+    skos:prefLabel "A1 – Retrievable"@en ;
+    skos:definition "Data and metadata can be retrieved by their identifier using a standard communication protocol; the access level and conditions are stated in the metadata."@en .
+
+<https://fairagro.net/ontology#principle/A1.1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:accessibility ;
+    skos:notation "A1.1" ;
+    skos:prefLabel "A1.1 – Standard protocol"@en ;
+    skos:definition "The protocol used to retrieve the data and metadata (for example their DOI or URL) is open, free and implemented in a standard way."@en .
+
+<https://fairagro.net/ontology#principle/A1.2> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:accessibility ;
+    skos:notation "A1.2" ;
+    skos:prefLabel "A1.2 – Access rights and authentication"@en ;
+    skos:definition "The protocol supports authentication and authorisation where necessary, or the access rights of the resource are documented in the metadata."@en .
+
+<https://fairagro.net/ontology#principle/A2> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:accessibility ;
+    skos:notation "A2" ;
+    skos:prefLabel "A2 – Metadata persistence"@en ;
+    skos:definition "Metadata are expected to remain available in the long term, for example through a persistence policy or a tombstone, even if the data itself is removed."@en .
+
+<https://fairagro.net/ontology#principle/I1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:interoperability ;
+    skos:notation "I1" ;
+    skos:prefLabel "I1 – Formal knowledge representation"@en ;
+    skos:definition "Metadata are provided in a formal, accessible, shared and interoperable knowledge representation, for example as RDF (JSON-LD, Turtle) instead of only plain HTML."@en .
+
+<https://fairagro.net/ontology#principle/I2> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:interoperability ;
+    skos:notation "I2" ;
+    skos:prefLabel "I2 – Shared vocabularies"@en ;
+    skos:definition "Data and metadata use terms from established, resolvable vocabularies and ontologies that themselves follow FAIR principles."@en .
+
+<https://fairagro.net/ontology#principle/I3> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:interoperability ;
+    skos:notation "I3" ;
+    skos:prefLabel "I3 – Qualified references"@en ;
+    skos:definition "Data and metadata reference other related resources using persistent, qualified (typed) identifiers, for example ORCID for persons, ROR for institutions and DOIs for publications."@en .
+
+<https://fairagro.net/ontology#principle/R1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:reusability ;
+    skos:notation "R1" ;
+    skos:prefLabel "R1 – Content description"@en ;
+    skos:definition "Data are richly described with metadata that match the data: resource type, file types and sizes, and the measured variables or observation types."@en .
+
+<https://fairagro.net/ontology#principle/R1.1> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:reusability ;
+    skos:notation "R1.1" ;
+    skos:prefLabel "R1.1 – License"@en ;
+    skos:definition "Data are annotated with a clear, standard, machine-readable licence, for example a Creative Commons licence URL."@en .
+
+<https://fairagro.net/ontology#principle/R1.2> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:reusability ;
+    skos:notation "R1.2" ;
+    skos:prefLabel "R1.2 – Provenance"@en ;
+    skos:definition "Data are accompanied by a clear and accessible description of their provenance: who created the data, from which sources or instruments, when and in which versions."@en .
+
+<https://fairagro.net/ontology#principle/R1.3> a skos:Concept ;
+    skos:inScheme fair:fairPrinciples ;
+    skos:broader fair:reusability ;
+    skos:notation "R1.3" ;
+    skos:prefLabel "R1.3 – Community standards and formats"@en ;
+    skos:definition "Data follow community metadata standards and are provided in open, long-term or scientific file formats."@en .
+
+
+# ==============================
+# F-UJI v0.5 metrics (unchanged)
+# ==============================
+
+fair:FsF-GloballyUniqueIdentifierMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F1-01D-1"@en ;
+    skos:definition "Identifier is resolvable and follows a defined unique identifier syntax (IRI, URL)"@en ;
+    skos:prefLabel "Metric test for FsF-F1-01D-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-GloballyUniqueIdentifierMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F1-01D-2"@en ;
+    skos:definition "Identifier is not resolvable but follows a UUID or HASH type syntax"@en ;
+    skos:prefLabel "Metric test for FsF-F1-01D-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-PersistentIdentifierMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02D-1"@en ;
+    skos:definition "Identifier follows a defined persistent identifier syntax"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02D-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-PersistentIdentifierMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02D-2"@en ;
+    skos:definition "Persistent identifier is resolvable"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02D-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-DescriptiveCoreMetadataMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F2-01M-1"@en ;
+    skos:definition "Metadata has been made available via common web methods"@en ;
+    skos:prefLabel "Metric test for FsF-F2-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-DescriptiveCoreMetadataMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F2-01M-2"@en ;
+    skos:definition "Core data citation metadata is available"@en ;
+    skos:prefLabel "Metric test for FsF-F2-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-DescriptiveCoreMetadataMetric-3 a dqv:Metric ;
+    skos:altLabel "FsF-F2-01M-3"@en ;
+    skos:definition "Core descriptive metadata is available"@en ;
+    skos:prefLabel "Metric test for FsF-F2-01M-3"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-InclusionOfDataIdentifierInMetadataMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F3-01M-1"@en ;
+    skos:definition "Metadata contains data content related information (file name, size, type)"@en ;
+    skos:prefLabel "Metric test for FsF-F3-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-InclusionOfDataIdentifierInMetadataMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F3-01M-2"@en ;
+    skos:definition "Metadata contains a PID or URL which indicates the location of the downloadable data content"@en ;
+    skos:prefLabel "Metric test for FsF-F3-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-SearchableMetadataMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F4-01M-1"@en ;
+    skos:definition "Metadata is given in a way major search engines can ingest it for their catalogues (JSON-LD, Dublin Core, RDFa)"@en ;
+    skos:prefLabel "Metric test for FsF-F4-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-SearchableMetadataMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F4-01M-2"@en ;
+    skos:definition "Metadata is registered in major research data registries (DataCite)"@en ;
+    skos:prefLabel "Metric test for FsF-F4-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+
+fair:FsF-AccessConditionsMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1-01M-1"@en ;
+    skos:definition "Information about access restrictions or rights can be identified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-A1-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-AccessConditionsMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-A1-01M-2"@en ;
+    skos:definition "Data access information is machine readable"@en ;
+    skos:prefLabel "Metric test for FsF-A1-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-AccessConditionsMetric-3 a dqv:Metric ;
+    skos:altLabel "FsF-A1-01M-3"@en ;
+    skos:definition "Data access information is indicated by (not machine readable) standard terms"@en ;
+    skos:prefLabel "Metric test for FsF-A1-01M-3"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-StandardCommunicationProtocolMetadataMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1-02M-1"@en ;
+    skos:definition "Landing page link is based on standardized web communication protocols."@en ;
+    skos:prefLabel "Metric test for FsF-A1-02M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-StandardCommunicationProtocolDataMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1-03D-1"@en ;
+    skos:definition "Metadata includes a resolvable link to data based on standardized web communication protocols."@en ;
+    skos:prefLabel "Metric test for FsF-A1-03D-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+
+fair:FsF-FormalMetadataRepresentationMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-I1-01M-1"@en ;
+    skos:definition "Parsable, structured metadata (JSON-LD, RDFa) is embedded in the landing page XHTML/HTML code"@en ;
+    skos:prefLabel "Metric test for FsF-I1-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+fair:FsF-FormalMetadataRepresentationMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-I1-01M-2"@en ;
+    skos:definition "Parsable, graph data (RDF, JSON-LD) is accessible through content negotiation, typed links or sparql endpoint"@en ;
+    skos:prefLabel "Metric test for FsF-I1-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+fair:FsF-SemanticMetadataResourcesMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-I2-01M-1"@en ;
+    skos:definition "Vocabulary namespace URIs can be identified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-I2-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+fair:FsF-SemanticMetadataResourcesMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-I2-01M-2"@en ;
+    skos:definition "Namespaces of known semantic resources can be identified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-I2-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+fair:FsF-LinksToRelatedEntitiesMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-I3-01M-1"@en ;
+    skos:definition "Related resources are explicitly mentioned in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-I3-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+fair:FsF-LinksToRelatedEntitiesMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-I3-01M-2"@en ;
+    skos:definition "Related resources are indicated by machine readable links (DOI, ARK, URN)"@en ;
+    skos:prefLabel "Metric test for FsF-I3-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:interoperability .
+
+
+fair:FsF-ContentDescriptionMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-1"@en ;
+    skos:definition "Minimal information about available data content is given in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-1a a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-1a"@en ;
+    skos:definition "Resource type (e.g. dataset) is given in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-1a"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-1b a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-1b"@en ;
+    skos:definition "Information about data content (e.g. links) is given in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-1b"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-2"@en ;
+    skos:definition "Verifiable data descriptors (file info, measured variables or observation types) are specified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-2a a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-2a"@en ;
+    skos:definition "File size and type information are specified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-2a"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-2b a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-2b"@en ;
+    skos:definition "Measured variables or observation types are specified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-2b"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-3 a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-3"@en ;
+    skos:definition "Data content matches file type and size specified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-3"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ContentDescriptionMetric-4 a dqv:Metric ;
+    skos:altLabel "FsF-R1-01MD-4"@en ;
+    skos:definition "Data content matches measured variables or observation types specified in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-R1-01MD-4"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-LicenseInformationMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-R1.1-01M-1"@en ;
+    skos:definition "Licence information is given in an appropriate metadata element"@en ;
+    skos:prefLabel "Metric test for FsF-R1.1-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-LicenseInformationMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-R1.1-01M-2"@en ;
+    skos:definition "Recognized licence is valid (community specific or registered at SPDX)"@en ;
+    skos:prefLabel "Metric test for FsF-R1.1-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ProvenanceInformationMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-R1.2-01M-1"@en ;
+    skos:definition "Metadata contains elements which hold provenance information and can be mapped to PROV"@en ;
+    skos:prefLabel "Metric test for FsF-R1.2-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-ProvenanceInformationMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-R1.2-01M-2"@en ;
+    skos:definition "Metadata contains provenance information using formal provenance ontologies (PROV-O)"@en ;
+    skos:prefLabel "Metric test for FsF-R1.2-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-CommunityMetadataStandardMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-01M-1"@en ;
+    skos:definition "Community specific metadata standard is detected using namespaces or schemas found in provided metadata or metadata services outputs"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-01M-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-CommunityMetadataStandardMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-01M-2"@en ;
+    skos:definition "Community specific metadata standard is listed in the re3data record of the responsible repository"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-01M-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-CommunityMetadataStandardMetric-3 a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-01M-3"@en ;
+    skos:definition "Multidisciplinary but community endorsed metadata (RDA Metadata Standards Catalog, fairsharing) standard is listed in the re3data record or detected by namespace"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-01M-3"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-DataFileFormatMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-02D-1"@en ;
+    skos:definition "The format of a data file given in the metadata is listed in the long term file formats, open file formats or scientific file formats controlled list"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-02D-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-DataFileFormatMetric-1a a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-02D-1a"@en ;
+    skos:definition "The format of the data file is an open format"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-02D-1a"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-DataFileFormatMetric-1b a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-02D-1b"@en ;
+    skos:definition "The format of the data file is a long term format"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-02D-1b"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+fair:FsF-DataFileFormatMetric-1c a dqv:Metric ;
+    skos:altLabel "FsF-R1.3-02D-1c"@en ;
+    skos:definition "The format of the data file is a scientific format"@en ;
+    skos:prefLabel "Metric test for FsF-R1.3-02D-1c"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:reusability .
+
+
+# ==============================
+# F-UJI v0.8 metrics (additional)
+# ==============================
+
+# F1 – Unique and persistent identifiers
+fair:FsF-UniqueMetadataIdentifierMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F1-01MD-1"@en ;
+    skos:definition "Metadata identifier follows a defined unique identifier syntax (IRI, URL, UUID, HASH or PID)"@en ;
+    skos:prefLabel "Metric test for FsF-F1-01MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-UniqueDataIdentifierMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F1-01MD-2"@en ;
+    skos:definition "Data identifier follows a defined unique identifier syntax (IRI, URL, UUID, HASH or PID)"@en ;
+    skos:prefLabel "Metric test for FsF-F1-01MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-MetadataPIDSyntaxMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02MD-1"@en ;
+    skos:definition "Metadata identifier follows a defined persistent identifier syntax"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-MetadataPIDRegisteredMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02MD-2"@en ;
+    skos:definition "Persistent identifier for metadata is registered and maintained by a PID authority"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-DataPIDSyntaxMetric-4 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02MD-4"@en ;
+    skos:definition "Data identifier follows a defined persistent identifier syntax"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02MD-4"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+fair:FsF-DataPIDRegisteredMetric-5 a dqv:Metric ;
+    skos:altLabel "FsF-F1-02MD-5"@en ;
+    skos:definition "Persistent identifier for data is registered and maintained by a PID authority"@en ;
+    skos:prefLabel "Metric test for FsF-F1-02MD-5"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:findability .
+
+# A1 – Retrievability
+fair:FsF-MetadataRetrievableMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1-02MD-1"@en ;
+    skos:definition "Metadata are retrievable via their specified identifier"@en ;
+    skos:prefLabel "Metric test for FsF-A1-02MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-DataRetrievableMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-A1-02MD-2"@en ;
+    skos:definition "Data are retrievable via the identifiers given in metadata"@en ;
+    skos:prefLabel "Metric test for FsF-A1-02MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+# A1.1 – Standardised protocol
+fair:FsF-MetadataStandardProtocolMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1.1-01MD-1"@en ;
+    skos:definition "Identifier leading to metadata matches a scheme indicating a standardized web communication protocol"@en ;
+    skos:prefLabel "Metric test for FsF-A1.1-01MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-DataStandardProtocolMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-A1.1-01MD-2"@en ;
+    skos:definition "Identifier leading to data matches a scheme indicating a standardized web communication protocol"@en ;
+    skos:prefLabel "Metric test for FsF-A1.1-01MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+# A1.2 – Authentication support
+fair:FsF-MetadataAuthProtocolMetric-1 a dqv:Metric ;
+    skos:altLabel "FsF-A1.2-01MD-1"@en ;
+    skos:definition "The communication protocol found in identifiers (IRIs) leading to metadata supports authentication"@en ;
+    skos:prefLabel "Metric test for FsF-A1.2-01MD-1"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+fair:FsF-DataAuthProtocolMetric-2 a dqv:Metric ;
+    skos:altLabel "FsF-A1.2-01MD-2"@en ;
+    skos:definition "The communication protocol identified in data links (IRIs) supports authentication"@en ;
+    skos:prefLabel "Metric test for FsF-A1.2-01MD-2"@en ;
+    dqv:expectedDataType xsd:float ;
+    dqv:inDimension fair:accessibility .
+
+
+# ==============================
+# FAIRChecker metrics (unchanged)
+# ==============================
+
+fair:FC-UniqueIDs-F1A a dqv:Metric ;
+    skos:prefLabel "Unique IDs"@en ;
+    skos:altLabel "Unique IDs (F1A)"@en ;
+    skos:definition "FAIRChecker checks that the resource identifier is a reachable URL. It's better if the URL is persistent (WebID, PURL or DOI)."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-PersistentIDs-F1B a dqv:Metric ;
+    skos:prefLabel "Persistent IDs"@en ;
+    skos:altLabel "Persistent IDs (F1B)"@en ;
+    skos:definition "Weak: FAIR-Checker verifies that at least one namespace from identifiers.org is used in metadata. Strong: FAIR-Checker verifies that the “identifier” property from DCTerms or Schema.org vocabularies is present in metadata."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-StructuredMetadata-F2A a dqv:Metric ;
+    skos:prefLabel "Structured metadata"@en ;
+    skos:altLabel "Structured metadata (F2A)"@en ;
+    skos:definition "Weak: FAIR-Checker verifies that at least one RDF triple can be found in metadata. Strong: it searches for at least one property in dct:title dct:description dct:accessURL dct:downloadURL dcat:endpointURL dcat:endpointDescription."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-SharedVocabulariesForMetadata-F2B a dqv:Metric ;
+    skos:prefLabel "Shared vocabularies for metadata"@en ;
+    skos:altLabel "Shared vocabularies for metadata (F2B)"@en ;
+    skos:definition "Weak: FAIR-Checker verifies that at least one used ontology class or property are known in major ontology registries (OLS, BioPortal, LOV). Strong: FAIR-Checker verifies that all used ontology classes or properties are known in major ontology registries (OLS, BioPortal, LOV)"@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+
+fair:FC-OpenResolutionProtocol-A1.1 a dqv:Metric ;
+    skos:prefLabel "Open resolution protocol"@en ;
+    skos:altLabel "Open resolution protocol (A1.1)"@en ;
+    skos:definition "FAIR-Checker verifies that the resource is accessible via an open protocol, for instance the protocol needs to be HTTP."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-AuthorisationProcedureOrAccessRights-A1.2 a dqv:Metric ;
+    skos:prefLabel "Authorisation procedure or access rights"@en ;
+    skos:altLabel "Authorisation procedure or access rights (A1.2)"@en ;
+    skos:definition "The protocol allows for an authentication and authorisation procedure where necessary. FAIR-Checker verifies if access rights are specified in metadata through terms odrl:hasPolicy, dct:rights, dct:accessRights, or dct:license."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+
+fair:FC-MachineReadableFormat-I1 a dqv:Metric ;
+    skos:prefLabel "Machine readable format"@en ;
+    skos:altLabel "Machine readable format (I1)"@en ;
+    skos:definition "FAIR-Checker verifies that at least one RDF triple can be found in metadata."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-UseSharedOntologies-I2 a dqv:Metric ;
+    skos:prefLabel "Use shared ontologies"@en ;
+    skos:altLabel "Use shared ontologies (I2)"@en ;
+    skos:definition "Weak: FAIR-Checker verifies that at least one used ontology class or property are known in major ontology registries (OLS, BioPortal, LOV). Strong: FAIR-Checker verifies that all used ontology classes or properties are known in major ontology registries (OLS, BioPortal, LOV)"@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-ExternalLinks-I3 a dqv:Metric ;
+    skos:prefLabel "External links"@en ;
+    skos:altLabel "External links (I3)"@en ;
+    skos:definition "FAIR-Checker verifies that at least 3 different URL authorities are used in the URIs of RDF metadata."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+
+fair:FC-MetadataIncludesLicense-R1.1 a dqv:Metric ;
+    skos:prefLabel "Metadata includes license"@en ;
+    skos:altLabel "Metadata includes license (R1.1)"@en ;
+    skos:definition "Metadata includes license. FAIR-Checker verifies that at least one license property from Schema.org, DCTerms, or DOAP ontologies are found in metadata."@en ;
+    dqv:inDimension fair:reusability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-MetadataIncludesProvenance-R1.2 a dqv:Metric ;
+    skos:prefLabel "Metadata includes provenance"@en ;
+    skos:altLabel "Metadata includes provenance (R1.2)"@en ;
+    skos:definition "Metadata includes provenance. FAIR-Checker verifies that at least one provenance property from PROV, DCTerms, or PAV ontologies are found in metadata."@en ;
+    dqv:inDimension fair:reusability ;
+    dqv:expectedDataType xsd:float .
+
+fair:FC-CommunityStandards-R1.3 a dqv:Metric ;
+    skos:prefLabel "Community standards"@en ;
+    skos:altLabel "Community standards (R1.3)"@en ;
+    skos:definition "Weak: FAIR-Checker verifies that at least one used ontology class or property are known in major ontology registries (OLS, BioPortal, LOV). Strong: FAIR-Checker verifies that all used ontology classes or properties are known in major ontology registries (OLS, BioPortal, LOV)"@en ;
+    dqv:inDimension fair:reusability ;
+    dqv:expectedDataType xsd:float .
+# ---------------------------------------------------------------------------
+# FAIR Champion (successor of FES): core OSTrails tests with Generation 3
+# FAIR metrics, as run via the FAIR Champion benchmark algorithm
+# "All Core OSTrails Tests using Gen3 Metrics and Tests".
+# ---------------------------------------------------------------------------
+
+fair:Champion-MetadataIdentifierUniqe a dqv:Metric ;
+    skos:prefLabel "Unique identifier of the metadata record"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Unique Identifier (F1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_F1_M_IdentUnique): tests whether the metadata resource has a unique identifier, by comparing the GUID to the patterns of known GUID schemas such as URLs and DOIs."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MetadataIdentifierPersistent a dqv:Metric ;
+    skos:prefLabel "Identifier persistence"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Identifier Persistence (F1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_F1_M_IdentPersistent): tests whether the unique identifier of the metadata resource is likely to be persistent, based on known identifier schemes registered in FAIRsharing."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MetadataIdentifierFound a dqv:Metric ;
+    skos:prefLabel "Metadata identifier in metadata"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Identifier in Metadata (F3)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_F3_M_MetaIdent): tests whether the metadata record contains its own identifier."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-DataIdentifierFound a dqv:Metric ;
+    skos:prefLabel "Data identifier in metadata"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Identifier in Metadata (F3)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_F3_M_DataIdent): tests whether the metadata states the identifier of the data itself."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-DiscoverableInBing a dqv:Metric ;
+    skos:prefLabel "Searchable in a major search engine"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Searchable in major search engine (F4)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_F4_M_MetaIndexed): tests whether the resource can be found via a major search engine (Bing)."@en ;
+    dqv:inDimension fair:findability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MetadataOpenProtocol a dqv:Metric ;
+    skos:prefLabel "Open protocol for metadata retrieval"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Uses open free protocol for metadata retrieval (A1.1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_A1-1_M_OpenProt): tests whether the metadata can be retrieved through an open, free protocol."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-DataOpenProtocol a dqv:Metric ;
+    skos:prefLabel "Open protocol for data"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Protocol (A1.1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_A1-1_M_OpenProt): tests whether the data can be retrieved through an open, free protocol."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MetadataAuthentication a dqv:Metric ;
+    skos:prefLabel "Access rights for metadata"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Authorization (A1.2)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_A1-2_M_Auth): tests whether access to the metadata goes through a protocol that supports authentication and authorisation, or whether the access rights are documented."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-DataAuthentication a dqv:Metric ;
+    skos:prefLabel "Access rights for data"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Authorization (A1.2)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_A1-2_M_Auth): tests whether access to the data goes through a protocol that supports authentication and authorisation, or whether the access rights are documented."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MetadataPersistence a dqv:Metric ;
+    skos:prefLabel "Metadata persistence"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Metadata Persistence (A2)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_A2_M_MetaLong): tests whether the metadata is expected to remain available in the long term, for example through a persistence policy or a tombstone."@en ;
+    dqv:inDimension fair:accessibility ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MachineSyntax a dqv:Metric ;
+    skos:prefLabel "Formal knowledge representation (weak)"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data Knowledge Representation Language (I1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I1_M_FormLangSyntax): tests whether the data record is available in a formal, machine-readable knowledge representation language."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-MachineSemantic a dqv:Metric ;
+    skos:prefLabel "Linked data record (strong)"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Data record is represented as Linked Data (I1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I1_M_FormLangSemantic): tests whether the data record is represented as linked data."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-ResolvabilityOfTerms a dqv:Metric ;
+    skos:prefLabel "Resolvability of metadata terms"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Resolvability of metadata terms (I2)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I2_M_ResolvabilityOfTerms): tests whether the terms used in the metadata resolve to definitions in published vocabularies."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-ResolvabilityOfValues a dqv:Metric ;
+    skos:prefLabel "Resolvability of metadata values"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Resolvability of metadata values (I2)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I2_M_ResolvabilityOfValues): tests whether the values used in the metadata resolve to linked data or definitions."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-QualifiedRefs a dqv:Metric ;
+    skos:prefLabel "Outward links in metadata"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Metadata Contains Outward Links (I3)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I3_M_QualRef): tests whether the metadata contains outward links to third-party resources."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-LocalXRefs a dqv:Metric ;
+    skos:prefLabel "Qualified links to related research objects"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Metadata Contains Qualified Links to Related Research Objects (I3)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_I3_M_RRO): tests whether the metadata contains qualified (typed) links to related research objects, for example persons (ORCID) or publications (DOI)."@en ;
+    dqv:inDimension fair:interoperability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-LicenseStrong a dqv:Metric ;
+    skos:prefLabel "Metadata includes licence (strong)"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Metadata Includes License (strong) (R1.1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_R1-1_M_StdLic): tests whether the metadata points to a valid, standard licence."@en ;
+    dqv:inDimension fair:reusability ;
+    dqv:expectedDataType xsd:float .
+
+fair:Champion-LicenseWeak a dqv:Metric ;
+    skos:prefLabel "Metadata includes licence (weak)"@en ;
+    skos:altLabel "FAIR Metrics Gen3 - Metadata Includes License (R1.1)"@en ;
+    skos:definition "OSTrails core test (Gen3 metric FM_R1-1_M_StdLic): tests whether the metadata mentions a licence."@en ;
+    dqv:inDimension fair:reusability ;
+    dqv:expectedDataType xsd:float .
+# ==============================
+# FAIR principle mapping (ontology redesign 2026-12-11)
+# fairagro:testsPrinciple links every dqv:Metric to the skos:Concept
+# of the FAIR principle it tests (fairagro:principle/<code>).
+# Generated by dev_tools/check_metric_principles.py --apply; the
+# principle nodes themselves live above the metric definitions.
+# ==============================
+
+<https://fairagro.net/ontology#Champion-DataAuthentication> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.2> .
+<https://fairagro.net/ontology#Champion-DataIdentifierFound> fair:testsPrinciple <https://fairagro.net/ontology#principle/F3> .
+<https://fairagro.net/ontology#Champion-DataOpenProtocol> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.1> .
+<https://fairagro.net/ontology#Champion-DiscoverableInBing> fair:testsPrinciple <https://fairagro.net/ontology#principle/F4> .
+<https://fairagro.net/ontology#Champion-LicenseStrong> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.1> .
+<https://fairagro.net/ontology#Champion-LicenseWeak> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.1> .
+<https://fairagro.net/ontology#Champion-LocalXRefs> fair:testsPrinciple <https://fairagro.net/ontology#principle/I3> .
+<https://fairagro.net/ontology#Champion-MachineSemantic> fair:testsPrinciple <https://fairagro.net/ontology#principle/I1> .
+<https://fairagro.net/ontology#Champion-MachineSyntax> fair:testsPrinciple <https://fairagro.net/ontology#principle/I1> .
+<https://fairagro.net/ontology#Champion-MetadataAuthentication> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.2> .
+<https://fairagro.net/ontology#Champion-MetadataIdentifierFound> fair:testsPrinciple <https://fairagro.net/ontology#principle/F3> .
+<https://fairagro.net/ontology#Champion-MetadataIdentifierPersistent> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#Champion-MetadataIdentifierUniqe> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#Champion-MetadataOpenProtocol> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.1> .
+<https://fairagro.net/ontology#Champion-MetadataPersistence> fair:testsPrinciple <https://fairagro.net/ontology#principle/A2> .
+<https://fairagro.net/ontology#Champion-QualifiedRefs> fair:testsPrinciple <https://fairagro.net/ontology#principle/I3> .
+<https://fairagro.net/ontology#Champion-ResolvabilityOfTerms> fair:testsPrinciple <https://fairagro.net/ontology#principle/I2> .
+<https://fairagro.net/ontology#Champion-ResolvabilityOfValues> fair:testsPrinciple <https://fairagro.net/ontology#principle/I2> .
+<https://fairagro.net/ontology#FC-AuthorisationProcedureOrAccessRights-A1.2> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.2> .
+<https://fairagro.net/ontology#FC-CommunityStandards-R1.3> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FC-ExternalLinks-I3> fair:testsPrinciple <https://fairagro.net/ontology#principle/I3> .
+<https://fairagro.net/ontology#FC-MachineReadableFormat-I1> fair:testsPrinciple <https://fairagro.net/ontology#principle/I1> .
+<https://fairagro.net/ontology#FC-MetadataIncludesLicense-R1.1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.1> .
+<https://fairagro.net/ontology#FC-MetadataIncludesProvenance-R1.2> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.2> .
+<https://fairagro.net/ontology#FC-OpenResolutionProtocol-A1.1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.1> .
+<https://fairagro.net/ontology#FC-PersistentIDs-F1B> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FC-SharedVocabulariesForMetadata-F2B> fair:testsPrinciple <https://fairagro.net/ontology#principle/F2> .
+<https://fairagro.net/ontology#FC-StructuredMetadata-F2A> fair:testsPrinciple <https://fairagro.net/ontology#principle/F2> .
+<https://fairagro.net/ontology#FC-UniqueIDs-F1A> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FC-UseSharedOntologies-I2> fair:testsPrinciple <https://fairagro.net/ontology#principle/I2> .
+<https://fairagro.net/ontology#FsF-AccessConditionsMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-AccessConditionsMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-AccessConditionsMetric-3> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-CommunityMetadataStandardMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-CommunityMetadataStandardMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-CommunityMetadataStandardMetric-3> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-1a> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-1b> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-2a> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-2b> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-3> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-ContentDescriptionMetric-4> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1> .
+<https://fairagro.net/ontology#FsF-DataAuthProtocolMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.2> .
+<https://fairagro.net/ontology#FsF-DataFileFormatMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-DataFileFormatMetric-1a> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-DataFileFormatMetric-1b> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-DataFileFormatMetric-1c> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.3> .
+<https://fairagro.net/ontology#FsF-DataPIDRegisteredMetric-5> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-DataPIDSyntaxMetric-4> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-DataRetrievableMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-DataStandardProtocolMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.1> .
+<https://fairagro.net/ontology#FsF-DescriptiveCoreMetadataMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F2> .
+<https://fairagro.net/ontology#FsF-DescriptiveCoreMetadataMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F2> .
+<https://fairagro.net/ontology#FsF-DescriptiveCoreMetadataMetric-3> fair:testsPrinciple <https://fairagro.net/ontology#principle/F2> .
+<https://fairagro.net/ontology#FsF-FormalMetadataRepresentationMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/I1> .
+<https://fairagro.net/ontology#FsF-FormalMetadataRepresentationMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/I1> .
+<https://fairagro.net/ontology#FsF-GloballyUniqueIdentifierMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-GloballyUniqueIdentifierMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-InclusionOfDataIdentifierInMetadataMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F3> .
+<https://fairagro.net/ontology#FsF-InclusionOfDataIdentifierInMetadataMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F3> .
+<https://fairagro.net/ontology#FsF-LicenseInformationMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.1> .
+<https://fairagro.net/ontology#FsF-LicenseInformationMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.1> .
+<https://fairagro.net/ontology#FsF-LinksToRelatedEntitiesMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/I3> .
+<https://fairagro.net/ontology#FsF-LinksToRelatedEntitiesMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/I3> .
+<https://fairagro.net/ontology#FsF-MetadataAuthProtocolMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.2> .
+<https://fairagro.net/ontology#FsF-MetadataPIDRegisteredMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-MetadataPIDSyntaxMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-MetadataRetrievableMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-MetadataStandardProtocolMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1.1> .
+<https://fairagro.net/ontology#FsF-PersistentIdentifierMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-PersistentIdentifierMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-ProvenanceInformationMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.2> .
+<https://fairagro.net/ontology#FsF-ProvenanceInformationMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/R1.2> .
+<https://fairagro.net/ontology#FsF-SearchableMetadataMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F4> .
+<https://fairagro.net/ontology#FsF-SearchableMetadataMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F4> .
+<https://fairagro.net/ontology#FsF-SemanticMetadataResourcesMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/I2> .
+<https://fairagro.net/ontology#FsF-SemanticMetadataResourcesMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/I2> .
+<https://fairagro.net/ontology#FsF-StandardCommunicationProtocolDataMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-StandardCommunicationProtocolMetadataMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/A1> .
+<https://fairagro.net/ontology#FsF-UniqueDataIdentifierMetric-2> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .
+<https://fairagro.net/ontology#FsF-UniqueMetadataIdentifierMetric-1> fair:testsPrinciple <https://fairagro.net/ontology#principle/F1> .

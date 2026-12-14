@@ -1,28 +1,43 @@
 import io
 import os
+import re
 import threading
 import zipfile
 import hmac
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime  # For tracking start and end times
 
-import plotly.graph_objects as go  # For creating grouped bar charts
 import requests
 import streamlit as st  # Streamlit for UI rendering
-import streamlit.components.v1 as components  # To embed HTML in Streamlit
-from pyvis.network import Network  # For RDF graph visualization
-from rdflib import RDF, Namespace
+from rdflib import Namespace
 from requests.exceptions import ConnectTimeout
 
 # Direct imports (no try/except) since these modules and attributes are guaranteed to exist
-from FES_evaluation import fes_evaluate_to_list, fes_evaluation_result_example
-from FUJI_evaluation import fuji_evaluate_to_list, fuji_evaluation_result_example
-from FC_evaluation import fairchecker_evaluate_to_list, fc_evaluation_result_example
+from fairer.Champion_evaluation import champion_evaluate_to_dict
+from fairer.FUJI_evaluation import fuji_evaluate_to_list
+from fairer.FC_evaluation import fairchecker_evaluate_to_list
+from fairer.example_results import EXAMPLE_DOIS, load_example_graph
 
-from doi_to_dqv import create_dqv_representation  # Function to generate RDF representation
-from rdf_utils import extract_scores_from_rdf  # Utility to extract scores from RDF
-from overview_builder import build_overview
-from overview_ui import render_overview
+from fairer import config
+from fairer.doi_to_dqv import create_dqv_representation  # Function to generate RDF representation
+from fairer.rdf_utils import extract_scores_from_rdf, normalize_doi_input  # Utility to extract scores from RDF
+from fairer.overview_builder import build_overview
+from fairer.results_ui import render_results
+from fairer import service_health
+from fairer.service_health import health_is_current, publish_health
+
+# Per-session limit on how many DOIs may be evaluated (protects the
+# external services from abuse, especially on public instances).
+DOIS_PER_SESSION_LIMIT = 100
+
+# Instance-wide limit on parallel evaluations (protects the external
+# services from concurrent load, e.g. the heavy internal FUJI in the demo).
+MAX_PARALLEL_EVALUATIONS = 2
+evaluation_slots = threading.BoundedSemaphore(MAX_PARALLEL_EVALUATIONS)
+
+# DOI pre-filled into the input when the stored-results mode is activated
+# (first stored example; the Try buttons switch between all of them).
+OFFLINE_EXAMPLE_DOI = next(iter(EXAMPLE_DOIS.values()))
 
 DQV = Namespace("http://www.w3.org/ns/dqv#")
 
@@ -34,82 +49,299 @@ FORMAT_MAPPING = {
     "JSON-LD": ("json-ld", "jsonld"),
 }
 
-FUSEKI_URL = os.environ.get("FUSEKI_URL", "http://fuseki:3030")
-FUSEKI_USER = os.environ.get("FUSEKI_USER", "admin")
-FUSEKI_PASSWORD = os.environ.get("FUSEKI_PASSWORD", "")
-FUSEKI_DATASET = "demo"
+
+# ── RDF graph visualization ───────────────────────────────────────────────────
+# Static plotly figure (no physics, no external JS beyond the plotly.js that
+# Streamlit bundles): one row per FAIR dimension, one dot per measured metric
+# colored by its score, and a small tick down to the service that measured
+# it, so all services appear in one deterministic picture.
+#
+# App-wide color concept: score values use traffic-light colors — FAIRagro
+# green for a full pass (1.0), yellow for partial, red for a fail (0.0) —
+# which also carries the brand color. Each service gets a distinct color
+# that is not one of those three, so service vs. result never confuses.
+# Dimensions deliberately get no color: neutral gray structure only.
+SCORE_GREEN = "#6ABF5C"
+SCORE_YELLOW = "#f5d547"
+SCORE_RED = "#e45756"
+# Blue and purple read too alike at small node sizes, so Champion is brown —
+# all three service hues are far apart from each other and from the
+# traffic-light colors.
+SERVICE_COLORS = {"FAIR-Checker": "#4c78a8", "Champion": "#9c6612", "FUJI": "#17becf"}
+_NEUTRAL = "#555867"
+# Extra space inserted between the service blocks of a dimension row.
+_SERVICE_GAP = 0.6
+_METRIC_CODE_RE = re.compile(r"\(([A-Za-z]\d*(?:\.\d+)?[A-Za-z]?)\)")
+_FONT = "Fira Sans, sans-serif"
 
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
-def build_grouped_bar_chart(extracted_scores: dict, title: str) -> go.Figure:
-    fair_dimensions = ["Findability", "Accessibility", "Interoperability", "Reusability"]
-    score_keys = ["findability_score", "accessibility_score", "interoperability_score", "reusability_score"]
-    services = [
-        ("fes", "FES", "skyblue"),
-        ("fuji", "FUJI", "orange"),
-        ("fc", "FC", "green"),
-    ]
-
-    fair_fig = go.Figure()
-    for key, name, color in services:
-        dimension_scores = extracted_scores.get(key, {})
-        if not dimension_scores:
-            continue
-        values = [dimension_scores.get(k, 0) for k in score_keys]
-        fair_fig.add_trace(go.Bar(x=fair_dimensions, y=values, name=name, marker={"color": color}))
-
-    fair_fig.update_layout(
-        title=title,
-        xaxis_title="FAIR Dimensions",
-        yaxis_title="Scores",
-        barmode="group",
-        legend_title="Source",
-        yaxis=dict(range=[0, 1]),
-    )
-    return fair_fig
+def _value_color(value: float) -> str:
+    """Traffic-light color for a 0-1 score: green = pass, red = fail."""
+    if value >= 0.999:
+        return SCORE_GREEN
+    if value <= 0.001:
+        return SCORE_RED
+    return SCORE_YELLOW
 
 
-def render_rdf_graph(rdf_graph):
-    def short(uri: str) -> str:
-        return uri.split("/")[-1].split("#")[-1]
+def _resource_title(rdf_graph):
+    """Human-readable name of the resource: the dc:title of the dataset
+    node (only the dataset carries a title; the guard below keeps working
+    for legacy graphs whose distribution node had one too)."""
+    DCTERMS = Namespace("http://purl.org/dc/terms/")
+    for subject, title in rdf_graph.subject_objects(DCTERMS.title):
+        if "distribution" not in str(subject).lower():
+            return str(title)
+    return None
 
-    net = Network(height="500px", width="100%")
-    seen_nodes: set[str] = set()
 
-    for measurement in rdf_graph.subjects(RDF.type, DQV.QualityMeasurement):
-        metric = rdf_graph.value(measurement, DQV.isMeasurementOf)
-        value = rdf_graph.value(measurement, DQV.value)
-        tool = rdf_graph.value(measurement, DQV.computedBy)
+def build_rdf_graph_fig(rdf_graph, doi: str):
+    """Static plotly figure of the DQV measurements of one DOI.
 
-        if not metric or value is None or not tool:
-            continue
+    Rows top to bottom: Findability, Accessibility, Interoperability,
+    Reusability (only dimensions with data). Each row has a dimension node,
+    one metric dot per measurement (colored by score, labeled by its FAIR
+    code) and a tick to the service that produced it. Returns None if
+    nothing to show.
+    """
+    import plotly.graph_objects as go
+    from fairer.rdf_cache import FAIRAGRO, metrics_graph
 
-        tool_str = str(tool)
+    SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
+    service_names = {
+        str(FAIRAGRO["FAIRChecker"]): "FAIR-Checker",
+        str(FAIRAGRO["FAIRChampion"]): "Champion",
+        str(FAIRAGRO["FUJIAutomatedFAIRDataAssessmentTool"]): "FUJI",
+    }
+
+    # Metric IRI -> (dimension, short label, definition), from the static
+    # metric catalog that backs the triplestore's FAIR_Metrics graph.
+    metric_info: dict[str, dict] = {}
+    for metric, _pred, dimension in metrics_graph.triples((None, DQV.inDimension, None)):
         metric_str = str(metric)
-        value_str = str(value)
+        if metric_str in metric_info:
+            continue
+        label_raw = str(next(metrics_graph.objects(metric, SKOS.altLabel), ""))
+        match = _METRIC_CODE_RE.search(label_raw)
+        if match:
+            label = match.group(1)
+        elif len(label_raw) <= 24:
+            label = label_raw
+        else:
+            label = metric_str.rsplit("#", 1)[-1]
+        # FUJI labels carry the "FsF-" tool prefix; the FAIRsFAIR metric id
+        # without it is the canonical short form.
+        if label.startswith("FsF-"):
+            label = label[4:]
+        metric_info[metric_str] = {
+            "dimension": str(dimension).rsplit("#", 1)[-1],
+            "label": label,
+            "definition": str(next(metrics_graph.objects(metric, SKOS.definition), "")),
+        }
 
-        # create unique node id per tool+metric
-        metric_node_id = f"{tool_str}__{metric_str}"
+    dim_definitions = {
+        str(d).rsplit("#", 1)[-1]: str(next(metrics_graph.objects(d, SKOS.definition), ""))
+        for s, p, d in metrics_graph.triples((None, DQV.inDimension, None))
+    }
 
-        # tool node
-        if tool_str not in seen_nodes:
-            net.add_node(tool_str, label=short(tool_str), color="orange")
-            seen_nodes.add(tool_str)
+    resource_title = _resource_title(rdf_graph)
 
-        # metric node with value in label
-        if metric_node_id not in seen_nodes:
-            net.add_node(metric_node_id, label=f"{short(metric_str)} ({value_str})", color="blue")
-            seen_nodes.add(metric_node_id)
+    per_dim: dict[str, list[dict]] = {
+        d: [] for d in ("findability", "accessibility", "interoperability", "reusability")
+    }
+    for metric, value, tool in rdf_graph.query(
+        """
+        PREFIX dqv: <http://www.w3.org/ns/dqv#>
+        PREFIX prov: <http://www.w3.org/ns/prov#>
+        SELECT ?metric ?value ?tool WHERE {
+            ?measurement a dqv:QualityMeasurement ;
+                         dqv:isMeasurementOf ?metric ;
+                         dqv:value ?value ;
+                         prov:wasAttributedTo ?tool .
+        }
+        """
+    ):
+        info = metric_info.get(str(metric))
+        if info is None:
+            continue
+        per_dim[info["dimension"]].append({
+            "label": info["label"],
+            "definition": info["definition"],
+            "value": float(value.toPython()),
+            "service": service_names.get(str(tool), str(tool).rsplit("#", 1)[-1]),
+        })
 
-        # connect tool → metric
-        net.add_edge(tool_str, metric_node_id)
+    rows = [(d, per_dim[d]) for d in per_dim if per_dim[d]]
+    if not rows:
+        return None
 
-    net.barnes_hut()
-    components.html(net.generate_html(), height=500)
+    k = len(rows)
+    doi_x, doi_y = -2.6, (k - 1) / 2
+    dim_x = -1.4
+
+    conn_x, conn_y, conn_h = [], [], []
+    metric_x, metric_y, metric_color, metric_h = [], [], [], []
+    metric_label_x, metric_label_y, metric_label_t = [], [], []
+    svc_dots: dict[str, list[tuple[float, float, str]]] = {}
+    svc_ticks: dict[str, dict[str, list]] = {}
+    dim_nodes_x, dim_nodes_y, dim_nodes_c, dim_nodes_h = [], [], [], []
+    dim_label_x, dim_label_y, dim_label_t = [], [], []
+    spines: list[tuple[float, float, str, str]] = []
+    max_x = 0
+
+    for r, (dim, items) in enumerate(rows):
+        y = (k - 1) - r
+        n = len(items)
+        avg = sum(it["value"] for it in items) / n
+        dim_nodes_x.append(dim_x)
+        dim_nodes_y.append(y)
+        dim_nodes_c.append(_NEUTRAL)
+        dim_nodes_h.append(
+            f"{dim.capitalize()} – average {avg:.2f} across {n} metrics\n\n"
+            f"{dim_definitions.get(dim, '')}")
+        dim_label_x.append(dim_x)
+        dim_label_y.append(y + 0.24)
+        dim_label_t.append(dim.capitalize())
+        # Metrics sit in one block per service, with a small gap between the
+        # blocks so the services stay visually apart within a dimension.
+        blocks = [
+            [it for it in items if it["service"] == s]
+            for s in SERVICE_COLORS
+            if any(it["service"] == s for it in items)
+        ]
+        row_end = (n - 1) + _SERVICE_GAP * (len(blocks) - 1) if n > 1 else 0.6
+        spines.append((dim_x, row_end, _NEUTRAL, f"{dim.capitalize()} ({n} metrics)"))
+        # None gaps between segments: a single line trace would otherwise
+        # connect the end of one segment to the start of the next (visible
+        # as stray diagonals between the dimension rows).
+        conn_x.extend([doi_x, dim_x, None])
+        conn_y.extend([doi_y, y, None])
+        conn_h.extend([f"→ {dim.capitalize()}", f"→ {dim.capitalize()}", ""])
+        max_x = max(max_x, row_end)
+        mx = 0.0
+        prev_svc = None
+        for i, it in enumerate(it for block in blocks for it in block):
+            if prev_svc is not None and prev_svc != it["service"]:
+                mx += _SERVICE_GAP
+            prev_svc = it["service"]
+            metric_x.append(mx)
+            metric_y.append(y)
+            metric_color.append(_value_color(it["value"]))
+            metric_h.append(
+                f"{it['label']}\n\n{it['definition']}\n\nMeasured by {it['service']}: {it['value']}")
+            metric_label_x.append(mx)
+            # Stagger labels in two heights: rows can hold ~40 metrics, so
+            # alternating lines halve the label density.
+            metric_label_y.append(y + 0.24 if i % 2 == 0 else y + 0.48)
+            metric_label_t.append(it["label"])
+            # Each tick is an independent segment (None gap after it), so
+            # plotly does not draw connecting lines between the ticks —
+            # not within a row, and not between the dimension rows.
+            svc_ticks.setdefault(it["service"], {"x": [], "y": [], "h": []})
+            ticks = svc_ticks[it["service"]]
+            ticks["x"].extend([mx, mx, None])
+            ticks["y"].extend([y, y - 0.30, None])
+            ticks["h"].extend(["", f"{it['service']}: {it['value']}", ""])
+            svc_dots.setdefault(it["service"], []).append(
+                (mx, y - 0.30, f"{it['service']} · {it['label']} = {it['value']}"))
+            mx += 1.0
+
+    fig = go.Figure()
+
+    # Edges first (bottom of the z-order). One trace per dimension spine and
+    # per service tick, because plotly line colors are per trace, not per
+    # segment.
+    for row_r, (x0, x1, color, hover) in enumerate(spines):
+        y = (k - 1) - row_r
+        fig.add_trace(go.Scatter(
+            x=[x0, x1], y=[y, y], mode="lines",
+            line=dict(color=color, width=2.5),
+            hovertext=[hover, hover], hoverinfo="text", showlegend=False,
+        ))
+    fig.add_trace(go.Scatter(
+        x=conn_x, y=conn_y, mode="lines",
+        line=dict(color="#6ABF5C", width=2),
+        hovertext=conn_h, hoverinfo="text", showlegend=False,
+    ))
+    for svc, ticks in sorted(svc_ticks.items()):
+        fig.add_trace(go.Scatter(
+            x=ticks["x"], y=ticks["y"], mode="lines",
+            line=dict(color=SERVICE_COLORS.get(svc, "#555867"), width=2),
+            hovertext=ticks["h"], hoverinfo="text", showlegend=False,
+        ))
+
+    # Service dots (one trace per service -> legend entries).
+    for svc, pts in sorted(svc_dots.items()):
+        fig.add_trace(go.Scatter(
+            x=[p[0] for p in pts], y=[p[1] for p in pts], mode="markers",
+            marker=dict(
+                size=8, color=SERVICE_COLORS.get(svc, "#555867"),
+                line=dict(width=1, color="#ffffff"),
+            ),
+            hovertext=[p[2] for p in pts], hoverinfo="text",
+            name=svc, legendgroup="service",
+        ))
+
+    # Metric dots, colored by score (traffic-light colors, explained in the
+    # caption above the chart).
+    fig.add_trace(go.Scatter(
+        x=metric_x, y=metric_y, mode="markers",
+        marker=dict(
+            size=12, color=metric_color,
+            line=dict(width=1, color="#ffffff"),
+        ),
+        hovertext=metric_h, hoverinfo="text", showlegend=False,
+    ))
+
+    # Dimension nodes and the DOI node on top.
+    fig.add_trace(go.Scatter(
+        x=dim_nodes_x, y=dim_nodes_y, mode="markers",
+        marker=dict(size=18, color=dim_nodes_c, line=dict(width=2, color="#ffffff")),
+        hovertext=dim_nodes_h, hoverinfo="text", showlegend=False,
+    ))
+    doi_hover = f"DOI: {doi}"
+    if resource_title:
+        doi_hover = f"{resource_title}\n\nDOI: {doi}"
+    fig.add_trace(go.Scatter(
+        x=[doi_x], y=[doi_y], mode="markers",
+        marker=dict(size=22, color="#6ABF5C", line=dict(width=2, color="#ffffff")),
+        hovertext=[doi_hover], hoverinfo="text", showlegend=False,
+    ))
+
+    # Text labels last.
+    fig.add_trace(go.Scatter(
+        x=metric_label_x, y=metric_label_y, mode="text", text=metric_label_t,
+        textfont=dict(size=9, color="#31333F", family=_FONT),
+        hoverinfo="skip", showlegend=False,
+    ))
+    fig.add_trace(go.Scatter(
+        x=dim_label_x, y=dim_label_y, mode="text", text=dim_label_t,
+        textfont=dict(size=14, color="#17402c", family=_FONT),
+        hoverinfo="skip", showlegend=False,
+    ))
+
+    fig.update_layout(
+        template="plotly_white",
+        height=420 + 130 * k,
+        margin=dict(l=8, r=8, t=12, b=28),
+        xaxis=dict(range=[doi_x - 1.0, max_x + 1.6], visible=False, showgrid=False),
+        yaxis=dict(range=[-0.78, k - 1 + 0.62], visible=False, showgrid=False),
+        hovermode="closest",
+        legend=dict(
+            orientation="h", x=1, xanchor="right", y=1.06,
+            font=dict(family=_FONT, size=12),
+        ),
+        font=dict(family=_FONT),
+    )
+    return fig
 
 
 def clear_results():
-    """Reset all evaluation results and derived state."""
+    """Reset all evaluation results and derived state.
+
+    Note: the per-session DOI budget is intentionally not reset here, so it
+    cannot be circumvented by repeatedly clearing results.
+    """
     st.session_state["show_rdf"] = False
     st.session_state["dqv_by_doi"] = {}
     st.session_state["scores_by_doi"] = {}
@@ -118,6 +350,59 @@ def clear_results():
 
 def _now_ts() -> str:
     return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
+def _service_failure_message(label: str, exc: Exception,
+                             fresh_status: str | None = None, just_checked: bool = False) -> str:
+    """Readable user-facing message for a failed service evaluation.
+
+    fresh_status carries the (possibly just probed) status of the failed
+    service; None means no status note is appended (e.g. the service reported
+    "ok" in a still-current check, so the failure is likely transient or
+    specific to this DOI).
+    """
+    if isinstance(exc, ConnectTimeout):
+        message = (f"{label} did not respond in time (timeout) – the service may be "
+                   "overloaded or down. Please try again later or use the stored "
+                   "example results above.")
+    else:
+        text = str(exc)
+        lowered = text.lower()
+        if "unreachable" in lowered or "timeout" in lowered:
+            message = (f"{label} is not reachable – the service appears to be down. "
+                       "Please try again later or use the stored example results above.")
+        else:
+            match = re.search(r"status code (\d{3})|status (\d{3})|(\d{3}) (?:Client|Server) Error", text)
+            if match:
+                message = (f"{label} answered with HTTP {match.group(1) or match.group(2) or match.group(3)} "
+                           "– the service is not working as expected. Please try again later "
+                           "or use the stored example results above.")
+            else:
+                message = text if text.startswith(label) else f"{label} evaluation failed: {text}"
+    if fresh_status:
+        prefix = "Just checked" if just_checked else "Last service status check"
+        message += f" ({prefix}: {fresh_status}.)"
+    return message
+
+
+def _probe_failed_service(svc_key: str) -> tuple[str | None, bool]:
+    """On-failure health check: probe one service right after its evaluation failed.
+
+    Returns (status, just_checked). A fresh probe is only run when no check
+    result is current anymore (TTL window), so a failing service is probed at
+    most once per window per run session.
+    """
+    health = st.session_state.get("service_health") or {}
+    entry = health.get(svc_key)
+    just_checked = False
+    if entry is None or not health_is_current():
+        entry = service_health.SINGLE_CHECKS[svc_key]()
+        health = {**health, svc_key: entry}
+        publish_health(health, datetime.now())
+        just_checked = True
+    if entry["status"] == "ok":
+        return None, just_checked
+    return entry["status"], just_checked
 
 
 # ── Session state ──────────────────────────────────────────────────────────────
@@ -134,40 +419,122 @@ if "selected_doi" not in st.session_state:
     st.session_state["selected_doi"] = None
 if "download_format" not in st.session_state:
     st.session_state["download_format"] = "Turtle"
+if "doi_budget" not in st.session_state:
+    st.session_state["doi_budget"] = DOIS_PER_SESSION_LIMIT
+
+# All services are selected by default. A health check run on the Service
+# Status page deselects the unavailable ones once; the user may re-select
+# them (or deselect any service) afterwards – the checkbox state is then
+# left untouched.
+# (The checkboxes below are created without a value= argument on purpose:
+# passing one together with a key that was set via the Session State API
+# triggers Streamlit's "created with a default value" warning.)
+for _key in ("include_fuji", "include_champion", "include_fc"):
+    if _key not in st.session_state:
+        st.session_state[_key] = True
+
+# ── Header ─────────────────────────────────────────────────────────────────────
+st.title("FAIR-ER")
+st.caption("The FAIR Evaluation Repository")
+st.markdown(
+    "Evaluate the FAIRness of one or more publications: enter their DOIs, pick the "
+    "evaluation services you want to run, and generate the evaluation. The results "
+    "show the scores per FAIR dimension, every individual check, and the "
+    "underlying RDF."
+)
 
 # ── UI: inputs ─────────────────────────────────────────────────────────────────
-st.title("DOI to FAIR Evaluation")
+# Stored-results toggle: show the stored example evaluations instead of
+# calling the services. Useful when a service is down or slow – or simply
+# to have a quick look at the visualizations without waiting for a live
+# evaluation.
+development_mode = st.checkbox(
+    "Use stored example results",
+    value=False,
+    help="Shows the stored evaluations of the three example publications "
+         "instead of calling the external services. Useful when a service is "
+         "down or slow – or simply to have a quick look at the visualizations "
+         "without waiting for a live evaluation. The DOI input is locked while "
+         "this is active, because stored results exist only for the three "
+         "example DOIs – the Try buttons above the input pick one of them.",
+)
+if development_mode:
+    if not st.session_state.get("dev_mode_prev_on"):
+        # Just switched on: the cached examples contain all three services,
+        # so select all of them once; the user can still toggle individual
+        # services off afterwards (the checkboxes then pick what is shown).
+        for _k in ("include_fuji", "include_champion", "include_fc"):
+            st.session_state[_k] = True
+        # Replace the DOI input with the first cached example DOI.
+        st.session_state["doi_input"] = OFFLINE_EXAMPLE_DOI
+st.session_state["dev_mode_prev_on"] = development_mode
+# Note: the health-check result is applied to the selection only when a check
+# runs on the Service Status page. It is not re-applied on every rerun, so a
+# manual (de)selection by the user survives subsequent interactions.
 
-# Development toggle: use the cached example results instead of calling the services
-development_mode = st.checkbox("Use cached result (Development Mode)", value=False)
-
-# Input field for DOI(s): one per line (also supports a single DOI)
-st.markdown("Enter one or more DOIs, one per line.")
+# Input field for DOI(s): one per line (also supports a single DOI).
+# EXAMPLE_DOIS (label -> DOI, see example_results.py) doubles as the set of
+# stored examples: in stored-results mode the Try buttons switch between
+# them while the text input stays locked.
+st.markdown(
+    "Enter one or more DOIs, one per line – or pick a known example:"
+    if not development_mode
+    else (
+        "Using stored results: the input is locked – use the Try buttons "
+        f"above to pick one of the three stored examples and evaluate it immediately (pre-filled: {OFFLINE_EXAMPLE_DOI})."
+    )
+)
+_example_cols = st.columns(len(EXAMPLE_DOIS))
+for _col, (_label, _doi) in zip(_example_cols, EXAMPLE_DOIS.items()):
+    if _col.button(f"Try: {_label}", key=f"try_example_{_label}"):
+        st.session_state["doi_input"] = _doi
+        # In stored-results mode the click evaluates the example right away
+        # (consumed by the trigger block below).
+        if development_mode:
+            st.session_state["try_eval_doi"] = _doi
 data_dois_text = st.text_area(
     "DOI(s)",
-    placeholder="10.1000/xyz123\n10.2000/abc456",
-    height=120
+    key="doi_input",
+    placeholder="10.4228/d7y2-tw27\n10.5447/ipk/2020/31",
+    height=120,
+    disabled=development_mode,
 )
-data_dois = [line.strip() for line in data_dois_text.splitlines() if line.strip()]
+data_dois = [normalize_doi_input(line) for line in data_dois_text.splitlines() if line.strip()]
 
-# Provide a default DOI in developer mode if no input is provided
+# Defensive: in stored-results mode the input is locked and pre-filled, so
+# this should not trigger – but keep a sane default anyway.
 if development_mode and not data_dois:
-    st.warning("Using default DOI for development mode.")
-    data_dois = ["10.1000/xyz123"]
+    st.warning(f"Using the example DOI {OFFLINE_EXAMPLE_DOI} with the stored results.")
+    data_dois = [OFFLINE_EXAMPLE_DOI]
+
+# One-line hint when the last check in this session found problems (display
+# only – no probing; the full check lives on the Service Status page).
+_health = st.session_state.get("service_health") or {}
+_health_problems = [
+    f"{_h['service']} ({_h['status']})"
+    for _h in (_health.get("fuji"), _health.get("champion"), _health.get("fc"))
+    if _h and _h["status"] != "ok"
+]
+if _health_problems:
+    st.caption(
+        f"Last service status check ({st.session_state.get('service_health_at', '?')}): "
+        f"{', '.join(_health_problems)} – see the Service Status page."
+    )
 
 # Checkboxes to select the evaluation services
-include_fes = st.checkbox(
-    "FAIR Evaluation Services (FES)",
-    value=True,
+st.caption("Select the evaluation services to run for every DOI:")
+include_champion = st.checkbox(
+    "FAIR Champion (Gen3 core tests)",
+    key="include_champion",
     help=(
-        "FES is the Wilkinson FAIR Maturity Evaluation Service. It runs a set of "
-        "automated 'Maturity Indicator' tests against a dataset's metadata to "
-        "check compliance with the FAIR principles."
+        "FAIR Champion is the successor of the deprecated FAIR Evaluation Services (FES). "
+        "It runs the core OSTrails tests with the Generation 3 FAIR metrics against a "
+        "dataset's metadata to check compliance with the FAIR principles."
     ),
 )
 include_fuji = st.checkbox(
     "F-UJI Automated FAIR Data Assessment Tool",
-    value=True,
+    key="include_fuji",
     help=(
         "F-UJI ('UJI' means 'test' in Malay) is a web service that programmatically "
         "assesses the FAIRness of a dataset based on the FAIRsFAIR Data Object "
@@ -176,7 +543,7 @@ include_fuji = st.checkbox(
 )
 include_fc = st.checkbox(
     "FAIR Checker (FC)",
-    value=True,
+    key="include_fc",
     help=(
         "FAIR Checker inspects a dataset's metadata for FAIR-relevant signals "
         "(identifiers, licenses, vocabularies, provenance, etc.) and reports a "
@@ -185,111 +552,207 @@ include_fc = st.checkbox(
 )
 
 # ── Evaluation ─────────────────────────────────────────────────────────────────
-if st.button("Generate FAIR Evaluation"):
+def run_evaluation(dois, development_mode, include_champion, include_fuji, include_fc):
+    """Evaluate DOIs sequentially; the three services run in parallel per DOI."""
+    status_box = st.empty()
+    log_box = st.empty()
+    progress = st.progress(0)
+    total = len(dois)
+    # Services dropped mid-run: when a service fails and the on-failure probe
+    # reports it not ok, the remaining DOIs skip it instead of failing again.
+    # (The checkbox state is left untouched – the next run starts with the
+    # user's selection.)
+    disabled_by_probe: set = set()
+
+    for idx, current_doi in enumerate(dois, start=1):
+        status_box.info(f"Processing DOI {idx}/{total}: {current_doi}")
+
+        champion_result_used = None
+        fuji_result_used = None
+        fc_result_used = None
+
+        if development_mode:
+            # Stored results: use the stored DQV graph for this DOI
+            # (one per stored example, filtered to the selected services).
+            # No network traffic at all – DataCite included.
+            example_graph = load_example_graph(
+                current_doi,
+                include_champion=include_champion,
+                include_fuji=include_fuji,
+                include_fc=include_fc,
+            )
+            if example_graph is None:
+                st.error(
+                    f"No stored results for {current_doi} – please pick one of "
+                    "the three example DOIs above (Try buttons)."
+                )
+                progress.progress(int(idx / total * 100))
+                continue
+            st.session_state["dqv_by_doi"][current_doi] = example_graph
+            st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(example_graph)
+            st.session_state["selected_doi"] = current_doi
+            log_box.success(f"Finished DOI {idx}/{total}: {current_doi} (stored example)")
+            progress.progress(int(idx / total * 100))
+            continue
+
+        else:
+            def _champion_task(doi_1):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion start for DOI: {doi_1}")
+                result, error = champion_evaluate_to_dict(doi_1)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion end for DOI: {doi_1}")
+                if error:
+                    raise RuntimeError(error)
+                return result
+
+            def _fuji_task(doi_2):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI start for DOI: {doi_2}")
+                res = fuji_evaluate_to_list(doi_2)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI end for DOI: {doi_2}")
+                return res
+
+            def _fc_task(doi_3):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC start for DOI: {doi_3}")
+                res = fairchecker_evaluate_to_list(doi_3)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC end for DOI: {doi_3}")
+                return res
+
+            with ThreadPoolExecutor(max_workers=3) as executor:
+                futures = {}
+                if include_champion and "champion" not in disabled_by_probe:
+                    futures["champion"] = executor.submit(_champion_task, current_doi)
+                if include_fuji and "fuji" not in disabled_by_probe:
+                    futures["fuji"] = executor.submit(_fuji_task, current_doi)
+                if include_fc and "fc" not in disabled_by_probe:
+                    futures["fc"] = executor.submit(_fc_task, current_doi)
+
+                if not futures:
+                    log_box.info(
+                        f"Skipping DOI {idx}/{total}: {current_doi} – no active "
+                        "evaluation services left in this run."
+                    )
+                    progress.progress(int(idx / total * 100))
+                    continue
+
+                # All three tasks share the same error contract:
+                # success → return value, failure → raise RuntimeError or ConnectTimeout
+                for key, label in [("champion", "FAIR Champion"), ("fuji", "FUJI"), ("fc", "FC")]:
+                    if key not in futures:
+                        continue
+                    try:
+                        result = futures[key].result()
+                        if key == "champion":
+                            champion_result_used = result
+                        elif key == "fuji":
+                            fuji_result_used = result
+                        else:
+                            fc_result_used = result
+                    except Exception as e:
+                        fresh_status, just_checked = _probe_failed_service(key)
+                        st.error(_service_failure_message(label, e, fresh_status, just_checked))
+                        if fresh_status is not None:
+                            disabled_by_probe.add(key)
+                            log_box.info(
+                                f"{label} is currently {fresh_status} – it will be "
+                                "skipped for the remaining DOIs of this run."
+                            )
+
+        # If any result exists for this DOI, build the graph and extract its scores once
+        if champion_result_used or fuji_result_used or fc_result_used:
+            try:
+                now = datetime.now()
+                dqv_representation = create_dqv_representation(
+                    doi=current_doi,
+                    champion_evaluation_result=champion_result_used or {},
+                    fuji_evaluation_result=fuji_result_used or {},
+                    fc_evaluation_result=fc_result_used or {},
+                    start_time=now,
+                    end_time=now,
+                )
+                st.session_state["dqv_by_doi"][current_doi] = dqv_representation
+                st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(dqv_representation)
+                st.session_state["selected_doi"] = current_doi
+
+                log_box.success(f"Finished DOI {idx}/{total}: {current_doi}")
+            except Exception as e:
+                st.error(f"Failed to process RDF representation for {current_doi}: {e}")
+        else:
+            st.error(f"No scores returned for DOI: {current_doi}")
+
+        progress.progress(int(idx / total * 100))
+
+    status_box.success("All requested DOIs processed.")
+
+
+# Stored results: a Try-button click evaluates that example right away –
+# no extra "Generate" click needed. The flag is always consumed here, so a
+# stale click cannot fire on a later rerun.
+if st.session_state.get("try_eval_doi") is not None:
+    _try_doi = st.session_state.pop("try_eval_doi")
+    if development_mode:
+        if st.session_state["doi_budget"] < 1:
+            st.error(
+                f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
+                "Please open a new tab or session."
+            )
+        elif not (include_champion or include_fuji or include_fc):
+            st.warning("Please select at least one evaluation service.")
+        else:
+            st.session_state["doi_budget"] -= 1
+            clear_results()
+            st.session_state["evaluation_attempted"] = True
+            # Cached example: no service traffic, no slot needed
+            run_evaluation([_try_doi], development_mode, include_champion, include_fuji, include_fc)
+
+
+# Disabled while the stored-results mode is active: the Try buttons above
+# trigger the evaluation directly there. The stored-results branch inside
+# the handler below stays as a defensive path.
+if development_mode:
+    st.caption(
+        "In stored-results mode the **Try** buttons above run the evaluation "
+        "directly."
+    )
+else:
+    st.caption(
+        "Then click **Generate FAIR Evaluation** to run the selected services "
+        "for all entered DOIs."
+    )
+if st.button("Generate FAIR Evaluation", disabled=development_mode):
     # Always reset on click to avoid showing stale results if the evaluation fails
     clear_results()
     st.session_state["evaluation_attempted"] = True
 
-    # DOIs are processed sequentially; the three services run in parallel per DOI
     dois_to_process = list(data_dois)
 
-    if dois_to_process:
-        status_box = st.empty()
-        log_box = st.empty()
-        progress = st.progress(0)
-        total = len(dois_to_process)
-
-        for idx, current_doi in enumerate(dois_to_process, start=1):
-            status_box.info(f"Processing DOI {idx}/{total}: {current_doi}")
-
-            fes_result_used = None
-            fuji_result_used = None
-            fc_result_used = None
-
-            if development_mode:
-                fes_result_used = fes_evaluation_result_example if include_fes else None
-                fuji_result_used = fuji_evaluation_result_example if include_fuji else None
-                fc_result_used = fc_evaluation_result_example if include_fc else None
-            else:
-                def _fes_task(doi_1):
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FES start for DOI: {doi_1}")
-                    result, error = fes_evaluate_to_list(doi_1)
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FES end for DOI: {doi_1}")
-                    if error:
-                        raise RuntimeError(error)
-                    return result
-
-                def _fuji_task(doi_2):
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI start for DOI: {doi_2}")
-                    res = fuji_evaluate_to_list(doi_2)
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI end for DOI: {doi_2}")
-                    return res
-
-                def _fc_task(doi_3):
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC start for DOI: {doi_3}")
-                    res = fairchecker_evaluate_to_list(doi_3)
-                    print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC end for DOI: {doi_3}")
-                    return res
-
-                with ThreadPoolExecutor(max_workers=3) as executor:
-                    futures = {}
-                    if include_fes:
-                        futures["fes"] = executor.submit(_fes_task, current_doi)
-                    if include_fuji:
-                        futures["fuji"] = executor.submit(_fuji_task, current_doi)
-                    if include_fc:
-                        futures["fc"] = executor.submit(_fc_task, current_doi)
-
-                    # All three tasks share the same error contract:
-                    # success → return value, failure → raise RuntimeError or ConnectTimeout
-                    for key, label in [("fes", "FES"), ("fuji", "FUJI"), ("fc", "FC")]:
-                        if key not in futures:
-                            continue
-                        try:
-                            result = futures[key].result()
-                            if key == "fes":
-                                fes_result_used = result
-                            elif key == "fuji":
-                                fuji_result_used = result
-                            else:
-                                fc_result_used = result
-                        except ConnectTimeout:
-                            st.error(f"{label} evaluation timed out. Please check your network connection or try again later.")
-                        except Exception as e:
-                            st.error(f"{label} evaluation failed: {e}")
-
-            # If any result exists for this DOI, build the graph and extract its scores once
-            if fes_result_used or fuji_result_used or fc_result_used:
-                try:
-                    now = datetime.now()
-                    dqv_representation = create_dqv_representation(
-                        doi=current_doi,
-                        fes_evaluation_result=fes_result_used or {},
-                        fuji_evaluation_result=fuji_result_used or {},
-                        fc_evaluation_result=fc_result_used or {},
-                        start_time=now,
-                        end_time=now,
-                    )
-                    st.session_state["dqv_by_doi"][current_doi] = dqv_representation
-                    st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(dqv_representation)
-                    st.session_state["selected_doi"] = current_doi
-
-                    log_box.success(f"Finished DOI {idx}/{total}: {current_doi}")
-                except Exception as e:
-                    st.error(f"Failed to process RDF representation for {current_doi}: {e}")
-            else:
-                st.error(f"No scores returned for DOI: {current_doi}")
-
-            progress.progress(int(idx / total * 100))
-
-        status_box.success("All requested DOIs processed.")
+    if dois_to_process and len(dois_to_process) > st.session_state["doi_budget"]:
+        st.error(
+            f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
+            "Please open a new tab or session."
+        )
+    elif not (include_champion or include_fuji or include_fc):
+        st.warning("Please select at least one evaluation service.")
+    elif dois_to_process:
+        st.session_state["doi_budget"] -= len(dois_to_process)
+        if development_mode:
+            # Cached example: no service traffic, no slot needed
+            run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
+        elif not evaluation_slots.acquire(blocking=False):
+            st.warning(
+                f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
+                "Please try again in a few seconds."
+            )
+        else:
+            try:
+                run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
+            finally:
+                evaluation_slots.release()
     else:
         st.warning("Please enter at least one DOI.")
 
 # Reset button to clear the session state
-if st.button("Reset Visualization and Chart"):
+if st.button("Reset results"):
     clear_results()
-    st.success("Visualization and chart reset successfully.")
+    st.success("Results reset.")
 
 # ── Results: selector and chart ────────────────────────────────────────────────
 selected_doi = None
@@ -333,95 +796,127 @@ if st.session_state["dqv_by_doi"]:
         unsafe_allow_html=True
     )
 
-    # Build chart for selected DOI (scores were extracted once after evaluation)
+    # Scores were extracted once after evaluation; the results section renders
+    # summary cards, dimension chart, filterable checks table and priorities
     try:
         scores_by_metric = st.session_state["scores_by_doi"].get(selected_doi)
         if scores_by_metric is None:
             # Fallback, e.g. for a session that predates the scores cache
             scores_by_metric = extract_scores_from_rdf(st.session_state["dqv_by_doi"][selected_doi])
             st.session_state["scores_by_doi"][selected_doi] = scores_by_metric
-
-        st.plotly_chart(build_grouped_bar_chart(
-            extracted_scores=scores_by_metric,
-            title=f"FAIR Dimension Scores (Grouped by FES, FUJI, FC) — {selected_doi}"
-        ))
+        render_results(
+            build_overview(st.session_state["dqv_by_doi"][selected_doi]),
+            scores_by_metric,
+            selected_doi,
+        )
     except Exception as e:
-        st.error(f"Failed to build chart for {selected_doi}: {e}")
-
-    # Deterministic overview of the assessment (separate try so a problem here never hides the chart)
-    try:
-        render_overview(build_overview(st.session_state["dqv_by_doi"][selected_doi]))
-    except Exception as e:
-        st.error(f"Failed to build overview for {selected_doi}: {e}")
+        st.error(f"Failed to render results for {selected_doi}: {e}")
 elif st.session_state["evaluation_attempted"]:
     st.warning("No valid chart available.")
 
-# ── Results: RDF graph visualization ───────────────────────────────────────────
+# ── Results: RDF graph visualization & downloads ─────────────────────────────
+# A flat box (no expander): the visibility of the graph is a session-state
+# toggle on the button, so a rerun can never collapse the section behind the
+# user's back.
 rdf_graph = st.session_state["dqv_by_doi"].get(selected_doi) if selected_doi else None
 
 if rdf_graph is not None:
-    if st.button("Visualize RDF Graph"):
-        st.session_state["show_rdf"] = not st.session_state["show_rdf"]
-
-    if st.session_state["show_rdf"]:
-        st.subheader("RDF Graph Visualization")
-        render_rdf_graph(rdf_graph)
-
-    # ── Downloads ──────────────────────────────────────────────────────────────
-    download_format = st.selectbox(
-        "Select the format to download the RDF representation:",
-        list(FORMAT_MAPPING.keys()),
-        index=0
-    )
-    st.session_state["download_format"] = download_format
-    selected_format, file_extension = FORMAT_MAPPING[download_format]
-    try:
-        st.download_button(
-            label=f"Download RDF Graph for {selected_doi}",
-            data=rdf_graph.serialize(format=selected_format),
-            file_name=f"rdf_graph_{selected_doi.replace('/', '_')}.{file_extension}",
-            mime="text/plain"
+    with st.container(border=True):
+        st.markdown("**RDF graph & download**")
+        st.caption(
+            "One row per FAIR dimension, one dot per measured metric — "
+            "green: pass (1.0), yellow: partial, red: fail (0.0) — with a "
+            "tick to the service that measured it (blue: FAIR-Checker, "
+            "brown: FAIR Champion, teal: FUJI), all services in one picture. Scroll "
+            "to zoom, drag to pan, hover for details."
         )
-    except Exception as e:
-        st.error(f"Failed to serialize RDF graph: {e}")
-
-    # Download all files if multiple DOIs exist
-    if len(st.session_state["dqv_by_doi"]) > 1:
-        zip_buffer = io.BytesIO()
-        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zipf:
-            for doi, graph in st.session_state["dqv_by_doi"].items():
-                try:
-                    zipf.writestr(
-                        f"rdf_graph_{doi.replace('/', '_')}.{file_extension}",
-                        graph.serialize(format=selected_format),
-                    )
-                except Exception as e:
-                    st.warning(f"Skipping {doi} due to serialization error: {e}")
-        zip_buffer.seek(0)
-
-        st.download_button(
-            label="Download All RDF Graphs as ZIP",
-            data=zip_buffer,
-            file_name="all_dqv_files.zip",
-            mime="application/zip"
+        # Primary = active (same chip pattern as the other pages); dark text
+        # keeps the green fill readable.
+        st.markdown(
+            """<style>
+div[data-testid="stButton"] button[kind="primary"] {
+  color: #111 !important;
+}
+</style>""",
+            unsafe_allow_html=True,
         )
+        if st.button(
+            "Visualize RDF Graph",
+            key="visualize_rdf_btn",
+            type="primary" if st.session_state["show_rdf"] else "secondary",
+        ):
+            st.session_state["show_rdf"] = not st.session_state["show_rdf"]
 
-# --- Upload to Fuseki (demo dataset) ---
+        if st.session_state["show_rdf"]:
+            graph_fig = build_rdf_graph_fig(rdf_graph, selected_doi)
+            if graph_fig is not None:
+                # The resource name as plain text above the figure (a bare
+                # DOI reads like a hash code; an in-figure annotation would
+                # collide with the top row of metric labels).
+                title = _resource_title(rdf_graph)
+                if title:
+                    st.markdown(f"**{title}**")
+                st.caption(f"DOI: {selected_doi}")
+                st.plotly_chart(
+                    graph_fig,
+                    use_container_width=True,
+                    config={"displayModeBar": False, "scrollZoom": True},
+                )
+            else:
+                st.info("No metric measurements in this RDF graph to visualize.")
+
+        download_format = st.selectbox(
+            "Select the format to download the RDF representation:",
+            list(FORMAT_MAPPING.keys()),
+            index=0
+        )
+        selected_format, file_extension = FORMAT_MAPPING[download_format]
+        try:
+            st.download_button(
+                label=f"Download RDF Graph for {selected_doi}",
+                data=rdf_graph.serialize(format=selected_format),
+                file_name=f"rdf_graph_{selected_doi.replace('/', '_')}.{file_extension}",
+                mime="text/plain"
+            )
+        except Exception as e:
+            st.error(f"Failed to serialize RDF graph: {e}")
+
+        # Download all files if multiple DOIs exist
+        if len(st.session_state["dqv_by_doi"]) > 1:
+            zip_buffer = io.BytesIO()
+            with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zipf:
+                for doi, graph in st.session_state["dqv_by_doi"].items():
+                    try:
+                        zipf.writestr(
+                            f"rdf_graph_{doi.replace('/', '_')}.{file_extension}",
+                            graph.serialize(format=selected_format),
+                        )
+                    except Exception as e:
+                        st.warning(f"Skipping {doi} due to serialization error: {e}")
+            zip_buffer.seek(0)
+
+            st.download_button(
+                label="Download All RDF Graphs as ZIP",
+                data=zip_buffer,
+                file_name="all_dqv_files.zip",
+                mime="application/zip"
+            )
+
+# --- Upload to OxyGraph (demo dataset) ---
 # Disabled unless UPLOAD_PASSWORD is set in the environment (secure by default).
-if st.session_state["dqv_by_doi"]:
+# Never shown in public demo mode.
+if st.session_state["dqv_by_doi"] and not config.demo:
     st.markdown("---")
-    st.subheader("Upload to Fuseki")
+    st.subheader("Upload to OxyGraph")
 
-    FUSEKI_URL = os.environ.get("FUSEKI_URL", "http://fuseki:3030")
-    # Prefer dedicated write credentials for the demo dataset; fall back to the admin account.
-    FUSEKI_USER = os.environ.get("FUSEKI_UPLOAD_USER") or os.environ.get("FUSEKI_USER", "admin")
-    FUSEKI_PASSWORD = os.environ.get("FUSEKI_UPLOAD_PASSWORD") or os.environ.get("FUSEKI_PASSWORD", "")
-    FUSEKI_DATASET = "demo"  # fixed on purpose: never taken from user input
+    from fairer import triplestore
+
+    OXYGRAPH_DATASET = "demo"  # fixed on purpose: never taken from user input
     UPLOAD_PASSWORD = os.environ.get("UPLOAD_PASSWORD", "")
 
     upload_allowed = False
     if not UPLOAD_PASSWORD:
-        st.info("Upload to Fuseki is disabled on this server.")
+        st.info("Upload to OxyGraph is disabled on this server.")
     elif st.session_state.get("upload_authed"):
         upload_allowed = True
     else:
@@ -436,7 +931,7 @@ if st.session_state["dqv_by_doi"]:
     if upload_allowed:
         clear_before_upload = st.checkbox("Clear all existing data in demo dataset before uploading", value=True)
 
-        if st.button("⬆ Upload all results to Fuseki (demo dataset)"):
+        if st.button("⬆ Upload all results to OxyGraph (demo dataset)"):
             import requests as _requests
 
             clear_ok = True
@@ -444,48 +939,38 @@ if st.session_state["dqv_by_doi"]:
             # Optionally clear all existing data in the demo dataset first
             if clear_before_upload:
                 try:
-                    clear_response = _requests.post(
-                        f"{FUSEKI_URL}/{FUSEKI_DATASET}/update",
-                        data="CLEAR ALL",
-                        headers={"Content-Type": "application/sparql-update"},
-                        auth=(FUSEKI_USER, FUSEKI_PASSWORD),
-                        timeout=30,
-                    )
-                    if clear_response.status_code not in (200, 201, 204):
-                        print(f"[upload] clear failed: HTTP {clear_response.status_code}: {clear_response.text[:300]}")
-                        st.error(f"Failed to clear the demo dataset (HTTP {clear_response.status_code}).")
-                        clear_ok = False
-                except Exception as e:
+                    triplestore.clear_graph(OXYGRAPH_DATASET)
+                except _requests.HTTPError as e:
+                    print(f"[upload] clear failed: HTTP {e.response.status_code}: {e.response.text[:300]}")
+                    st.error(f"Failed to clear the demo dataset (HTTP {e.response.status_code}).")
+                    clear_ok = False
+                except _requests.RequestException as e:
                     print(f"[upload] clear failed: {e}")
                     st.error("Failed to clear the demo dataset: the triplestore is not reachable.")
                     clear_ok = False
 
             if clear_ok:
                 upload_results = []
-                progress_fuseki = st.progress(0)
+                progress_oxigraph = st.progress(0)
                 total_uploads = len(st.session_state["dqv_by_doi"])
 
                 for i, (doi, rdf_g) in enumerate(st.session_state["dqv_by_doi"].items(), start=1):
                     try:
                         turtle_data = rdf_g.serialize(format="turtle")
-
-                        response = _requests.post(
-                            f"{FUSEKI_URL}/{FUSEKI_DATASET}/data",
-                            data=turtle_data.encode("utf-8") if isinstance(turtle_data, str) else turtle_data,
-                            headers={"Content-Type": "text/turtle"},
-                            auth=(FUSEKI_USER, FUSEKI_PASSWORD),
-                            timeout=30,
+                        triplestore.upload_graph(
+                            OXYGRAPH_DATASET,
+                            turtle_data.encode("utf-8") if isinstance(turtle_data, str) else turtle_data,
+                            content_type="text/turtle",
                         )
-                        if response.status_code in (200, 201, 204):
-                            upload_results.append(("success", doi, f"HTTP {response.status_code}"))
-                        else:
-                            print(f"[upload] {doi}: HTTP {response.status_code}: {response.text[:300]}")
-                            upload_results.append(("error", doi, f"HTTP {response.status_code}"))
+                        upload_results.append(("success", doi, "HTTP 201"))
+                    except _requests.HTTPError as e:
+                        print(f"[upload] {doi}: HTTP {e.response.status_code}: {e.response.text[:300]}")
+                        upload_results.append(("error", doi, f"HTTP {e.response.status_code}"))
                     except Exception as e:
                         print(f"[upload] {doi}: {e}")
                         upload_results.append(("error", doi, "upload failed (see server log)"))
 
-                    progress_fuseki.progress(int(i / total_uploads * 100))
+                    progress_oxigraph.progress(int(i / total_uploads * 100))
 
                 # Show results
                 success_count = sum(1 for r in upload_results if r[0] == "success")
@@ -493,7 +978,7 @@ if st.session_state["dqv_by_doi"]:
 
                 if success_count:
                     st.success(
-                        f"✅ Successfully uploaded {success_count}/{total_uploads} graphs to the `{FUSEKI_DATASET}` dataset.")
+                        f"✅ Successfully uploaded {success_count}/{total_uploads} graphs to the `{OXYGRAPH_DATASET}` dataset.")
                     with st.expander("Uploaded graphs"):
                         for status, doi, detail in upload_results:
                             if status == "success":

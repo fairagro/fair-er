@@ -1,19 +1,40 @@
-.idea/
-.env
-.venv/
-fuseki-data/
-static/
-geckodriver.exe
+# Python
 __pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# IDE
+.idea/
+
+# Secrets / local config (never commit)
+.env
+.env.demo
+
+# Untracked WIP - must never be committed
+scripts/waf_browser.py
+
+# OxyGraph store data dirs (machine-specific, ~200 MB; never in git).
+# oxigraph-data/ is the legacy store, oxigraph-data-next/ the current one;
+# the dotted names are archived snapshots.
+oxigraph-data*/
+
+# Generated per-run evaluation output (the triplestore + example_results/ are
+# the source of truth; this is scratch).
+output/
+
+# Caches
+.rdi_cache.json
+.rdi_insights_cache.pkl
+
+# Bundled assets (logo + fonts) are force-added with `git add -f` despite
+# this ignore.
+static/
+
+# Scratch / temp files
 *.xlsx
-safe/
-wilkinson_result.html
-fuji_result.json
-wilkinson_result.html
-wilkinson_result.html
-input/.~lock.bonares_dois.csv\#
 *.csv#
 wilkinson_result.html
 rdf_graph.html
-FES_test.py
-rdf_graph.html
+geckodriver.exe
+fuji_result.json

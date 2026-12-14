@@ -1,11 +1,43 @@
+import os
+import sys
+
 import streamlit as st
+
+from fairer import config
+
+# Ensure the repository root (where the ``fairer`` package lives) is on the
+# import path regardless of the working directory the server was started
+# from. Streamlit runs the pages in the same process, so this also covers
+# the ``from fairer import ...`` imports in pages/*.py.
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+# Static-asset URL prefix. Behind a path-based reverse proxy (public
+# daten.ktbl.de/fairness-tool) the absolute /app/static/... asset URLs must
+# carry the proxy path, otherwise the browser requests them at the domain
+# root and the proxy 404s them (the sidebar logo + the bundled Fira Sans
+# fonts). Set PUBLIC_URL_PREFIX in .env.demo on the public box; leave it
+# empty for direct-access deploys (e.g. the companion demo).
+_STATIC_PREFIX = os.getenv("PUBLIC_URL_PREFIX", "").rstrip("/")
+
+
+def _static(html: str) -> str:
+    return html.replace("/app/static/", _STATIC_PREFIX + "/app/static/")
+
 
 # Define pages
 pages = [
-    st.Page("pages/fair_evaluation.py", title="FAIR Evaluation", icon="📊", default=True),
-    st.Page("pages/ai_chat.py", title="AI Analysis", icon="🤖"),
+    st.Page("pages/fair_evaluation.py", title="FAIR-ER", icon="📊", default=True),
+]
+if not config.demo:
+    pages += [
+        st.Page("pages/ai_chat.py", title="AI Analysis", icon="🤖"),
+    ]
+pages += [
     st.Page("pages/sparql_explorer.py", title="SPARQL Explorer", icon="🔍"),
     st.Page("pages/rdi_evaluation.py", title="RDI Evaluation", icon="📈"),
+    st.Page("pages/service_status.py", title="Service Status", icon="🩺"),
     # st.Page("pages/resource_uploader.py", title="Resource Uploader", icon="📁"),
     st.Page("pages/about.py", title="About", icon="ℹ️"),
 ]
@@ -14,7 +46,89 @@ pages = [
 pg = st.navigation(pages)
 
 # Set the page configuration AFTER defining navigation
-st.set_page_config(page_title="FAIR Evaluation App", page_icon="🌐", layout="wide")
+st.set_page_config(page_title="FAIR-ER – The FAIR Evaluation Repository", page_icon="🌐", layout="wide")
+
+# FAIRagro branding in the sidebar: green gradient background, white
+# navigation text, the FAIRagro logo (CC0, from fairagro.net) and the
+# GitHub link. The FAIRagro house font (Fira Sans) is bundled under
+# static/fonts and served via /app/static/ (enableStaticServing).
+st.sidebar.markdown(
+    _static("""<style>
+@font-face {
+  font-family: "Fira Sans"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/app/static/fonts/FiraSans-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fira Sans"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/app/static/fonts/FiraSans-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fira Sans"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/app/static/fonts/FiraSans-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fira Sans"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/app/static/fonts/FiraSans-700.woff2") format("woff2");
+}
+
+section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #2e6b4a 0%, #22523a 55%, #17402c 100%);
+}
+a[data-testid="stSidebarNavLink"] {
+  color: #ffffff !important;
+  /* Persistent, subtle pill on every entry so the pages are recognizable
+     as clickable without hovering (the active page is additionally bold). */
+  background-color: rgba(255, 255, 255, 0.07);
+}
+/* The label lives in a styled span with its own theme color, so it needs
+   its own override; the active page is additionally bold. */
+a[data-testid="stSidebarNavLink"] > span {
+  color: #ffffff !important;
+}
+a[data-testid="stSidebarNavLink"]:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+a[data-testid="stSidebarNavLink"] svg {
+  color: #ffffff !important;
+}
+section[data-testid="stSidebar"] a {
+  color: #ffffff;
+}
+section[data-testid="stSidebar"] a:hover {
+  color: #dff3d8;
+}
+/* FAIRagro logo: white card with a brand-green border so the dark-green
+   logo stays readable on the green sidebar. */
+a.fairagro-logo {
+  display: inline-block;
+  background: #ffffff;
+  border: 2px solid #6ABF5C;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+a.fairagro-logo img {
+  display: block;
+  width: 190px;
+  height: auto;
+}
+a.fairagro-logo:hover {
+  border-color: #93d484;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.35);
+}
+/* Page titles in the dark brand green. */
+h1 {
+  color: #17402c;
+}
+ </style>"""),
+    unsafe_allow_html=True,
+)
+st.sidebar.markdown(
+    _static("""<a class="fairagro-logo" href="https://fairagro.net" target="_blank"
+       rel="noopener" aria-label="FAIRagro website">
+       <img src="/app/static/fairagro_logo.png" alt="FAIRagro"></a>"""),
+    unsafe_allow_html=True,
+)
+st.sidebar.markdown("---")
 
 # GitHub Repository Link in Sidebar
 repo_url = "https://github.com/fairagro/fair-er"

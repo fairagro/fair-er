@@ -1,0 +1,46 @@
+doi,doi_type,dataset_title,issued,license,institution,item_id
+10.4126/FRL01-006421672,data,CAMI 2 - Multisample Benchmark Dataset of Mouse Gut,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6421672
+10.1186/s40168-019-0633-6,associated_publication,CAMI 2 - Multisample Benchmark Dataset of Mouse Gut,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6421672
+10.4126/FRL01-006483994,data,Research Data Management Plan — Epidemiological studies,2024,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6483994
+10.4126/FRL01-006528199,data,Mechanically programmable DNA hydrogel microparticles for 3D cellular systems,2026,CC BY 4.0,,oai:frl.publisso.de:frl:6528199
+10.1101/2025.07.21.665473,associated_publication,Mechanically programmable DNA hydrogel microparticles for 3D cellular systems,2026,CC BY 4.0,,oai:frl.publisso.de:frl:6528199
+10.4126/FRL01-006526035,data,"EmiMin Emission dataset F (NH3, CO2, CH4, N2O) from forced-ventilated mating sow compartment with multi area pens, partly slatted floor and liquid manure system",2024,CC BY 4.0,Verbundvorhaben Emissionsminderung Nutztierhaltung (Projekt),oai:frl.publisso.de:frl:6526035
+10.4126/frl01-6526458 ,data,A Manually Annotated Agricultural Dataset for AI-Based NER and FAIR Metadata Enrichment ,2025,CC BY 4.0,,oai:frl.publisso.de:frl:6526458
+10.4126/FRL01-006472531,data,The NFDI4Health Metadata Schema (V3_3),2023,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6472531
+10.4126/FRL01-006425518,data,CAMI 2 - Multisample Benchmark Dataset of Human Microbiome Project,2019,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6425518
+10.4126/FRL01-006427216,data,Bioinformatical workflow for “Sensing of intracellular Staphylococcus aureus by mast cells induces a type I interferon positive feedback loop that enhances cell-autonomous immunity”,2021,CC BY 4.0,ZB MED - Informationszentrum Lebenswissenschaften,oai:frl.publisso.de:frl:6427216
+10.4049/jimmunol.2100622,associated_publication,Bioinformatical workflow for “Sensing of intracellular Staphylococcus aureus by mast cells induces a type I interferon positive feedback loop that enhances cell-autonomous immunity”,2021,CC BY 4.0,ZB MED - Informationszentrum Lebenswissenschaften,oai:frl.publisso.de:frl:6427216
+10.4126/FRL01-006423454,data,"Fetal rat lung, heart and liver development ED 15 - N0",2020,CC0 1.0,Universitätsklinikum Leipzig,oai:frl.publisso.de:frl:6423454
+10.4126/FRL01-006439110,data,Metadata schema of the NFDI4Health and the NFDI4Health Task Force COVID-19 (V3_0),2022,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6439110
+10.4126/FRL01-006420859,data,Velocity measurements of a 1:100 scaled model of a naturally ventilated dairy barn in an atmospheric boundary layer wind tunnel,2020,ODC By,Uniwersytet Zielonogórski,oai:frl.publisso.de:frl:6420859
+10.4126/FRL01-006483993,data,Research Data Management Plan short — DFG Proposal,2024,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6483993
+10.4126/FRL01-006526089,data,"EmiMin Emission datasets (NH3, CO2, CH4, N2O) from natural ventilated dairy cattle cubicle housings with slatted floor equipped with rubber inserts and emission reducing slit sealing flaps",2024,CC BY 4.0,"EmiMin TP 6: Bodengestaltung, Spaltenböden (Milchviehhaltung) (Projekt)",oai:frl.publisso.de:frl:6526089
+10.4126/FRL01-006450625,data,Metadata schema of the NFDI4Health and the NFDI4Health Task Force COVID-19 (V3_1),2023,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6450625
+10.4126/FRL01-006453422,data,Metadata schema of the NFDI4Health and the NFDI4Health Task Force COVID-19 (V3_2),2023,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6453422
+10.4126/FRL01-006407998,data,Glucose metabolism in Plasmodium falciparum trophozoites,2018,CC BY 4.0,,oai:frl.publisso.de:frl:6407998
+10.1111/febs.13237,associated_publication,Glucose metabolism in Plasmodium falciparum trophozoites,2018,CC BY 4.0,,oai:frl.publisso.de:frl:6407998
+10.1111/febs.13615,associated_publication,Glucose metabolism in Plasmodium falciparum trophozoites,2018,CC BY 4.0,,oai:frl.publisso.de:frl:6407998
+10.1042/BST20150145,associated_publication,Glucose metabolism in Plasmodium falciparum trophozoites,2018,CC BY 4.0,,oai:frl.publisso.de:frl:6407998
+10.4126/FRL01-006526608,data,Large-Scale Time-Lapse Microscopy Dataset for Cell Tracking,2025,CC BY 4.0,,oai:frl.publisso.de:frl:6526608
+10.48550/arXiv.2512.01885,associated_publication,Large-Scale Time-Lapse Microscopy Dataset for Cell Tracking,2025,CC BY 4.0,,oai:frl.publisso.de:frl:6526608
+10.4126/FRL01-006424446,data,Midgut development in rat embryos using microcomputed tomography,2020,CC BY 4.0,Universitätsklinikum Leipzig,oai:frl.publisso.de:frl:6424446
+10.4126/FRL01-006483992,data,Research Data Management Plan templates – instructions for use,2024,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6483992
+10.4126/FRL01-006425521,data,CAMI 2 - Challenge Datasets,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6425521
+10.4126/FRL01-006420709,data,High resolution long-term measurements of carbon dioxide and ammonia concentrations  in a naturally ventilated dairy barn,2020,ODC By,Institut für Tierproduktion (Dummerstorf),oai:frl.publisso.de:frl:6420709
+10.4126/FRL01-006421675,data,"High resolution long-term measurements of carbon dioxide, ammonia, and methane concentrations in two naturally ventilated dairy barns",2020,ODC By,Leibniz-Institut für Agrartechnik und Bioökonomie,oai:frl.publisso.de:frl:6421675
+10.4126/FRL01-006452815,data,Metadata schema of the ELN Finder (V1_0),2023,CC BY 4.0,,oai:frl.publisso.de:frl:6452815
+10.4126/FRL01-006431357,data,"NFDI4Health Task Force COVID-19 Metadata Schema V2_0
+",2022,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6431357
+10.4126/FRL01-006511159,data,Metadata schema of the ELN Finder (V2_0),2025,CC BY 4.0,,oai:frl.publisso.de:frl:6511159
+10.4126/FRL01-006483995,data,Research Data Management Plan — Clinical studies,2024,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6483995
+10.4126/FRL01-006424451,data,Haploflow evaluation,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6424451
+10.1101/gr.215038.116,associated_publication,Haploflow evaluation,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6424451
+10.1101/2020.09.13.20193805,associated_publication,Haploflow evaluation,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6424451
+10.1093/infdis/jix157,associated_publication,Haploflow evaluation,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6424451
+10.3389/fmicb.2017.00013,associated_publication,Haploflow evaluation,2020,CC BY 4.0,Helmholtz-Zentrum für Infektionsforschung,oai:frl.publisso.de:frl:6424451
+10.4126/FRL01-006526086,data,"EmiMin Emission dataset C (NH3, CO2, CH4, N2O) from a natural ventilated dairy cattle cubicle housing with slatted floor equipped with rubber inserts and emission reducing slit sealing flaps ",2024,CC BY 4.0,"EmiMin TP 6: Bodengestaltung, Spaltenböden (Milchviehhaltung) (Projekt)",oai:frl.publisso.de:frl:6526086
+10.4126/FRL01-006483142,data,Loudness and lateralization of binaural broadband noise for subjects with asymmetric hearing loss,2024,CC BY 4.0,Universität Oldenburg,oai:frl.publisso.de:frl:6483142
+10.3205/zaud000045,associated_publication,Loudness and lateralization of binaural broadband noise for subjects with asymmetric hearing loss,2024,CC BY 4.0,Universität Oldenburg,oai:frl.publisso.de:frl:6483142
+10.4126/FRL01-006434859,data,"Metadata schema of the NFDI4Health and the NFDI4Health Task Force COVID-19 (V2_1)
+",2022,CC BY 4.0,NFDI4Health - Nationale Forschungsdateninfrastruktur für personenbezogene Gesundheitsdaten (Projekt),oai:frl.publisso.de:frl:6434859
+10.1016/j.agsy.2024.103950,associated_publication,Template Data Management Plan for complex research projects (consisting of different work packages or sub-projects  (>3) and disciplines),2024,CC BY 4.0,,oai:frl.publisso.de:frl:6484032

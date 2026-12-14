@@ -1,0 +1,34 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix fairagro: <https://fairagro.net/ontology#> .
+
+fairagro:FUJIAutomatedFAIRDataAssessmentTool
+    a prov:SoftwareAgent ;
+    rdfs:label "F-UJI Automated FAIR Data Assessment Tool"^^xsd:string ;
+    rdfs:comment """
+    F-UJI is a web service to programmatically assess FAIRness of research data objects at the dataset level based on the FAIRsFAIR Data Object Assessment Metrics.
+    """^^xsd:string ;
+    rdfs:seeAlso <https://www.f-uji.net/?action=test> ;
+    rdfs:seeAlso <https://www.f-uji.net/index.php?action=about> .
+
+fairagro:FAIRChecker
+    a prov:SoftwareAgent ;
+    rdfs:label "FAIR-Checker (FC)"^^xsd:string ;
+    rdfs:comment """
+    FAIR-Checker is a tool aimed at assessing FAIR principles and empowering data provider to enhance the quality of their digital resources.
+    """^^xsd:string ;
+    rdfs:seeAlso <https://fair-checker.france-bioinformatique.fr/api/check/metrics_all> ;
+    rdfs:seeAlso <https://fair-checker.france-bioinformatique.fr/about> .
+
+fairagro:FAIRChampion
+    a prov:SoftwareAgent ;
+    rdfs:label "FAIR Champion (Gen3 core tests)"^^xsd:string ;
+    rdfs:comment """
+    FAIR Champion is the benchmark assessment platform of the OStrails ecosystem, driven by the
+    FAIRsharing and FAIRmetrics groups. It is the successor of the deprecated FAIR Evaluation
+    Services (FES) and runs the core OSTrails tests with the Generation 3 FAIR metrics.
+    Results are not stored by the service; the DQV graph in FAIR-ER is the permanent record.
+    """^^xsd:string ;
+    rdfs:seeAlso <https://tools.ostrails.eu/champion/assess/algorithm/d/1UvHnRkKy3KZMlWdIdB7rz0LrBZJXpPibAgmTXJwRO_0> ;
+    rdfs:seeAlso <https://tools.ostrails.eu/champion/algorithms> .

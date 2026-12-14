@@ -5,6 +5,12 @@ import json
 import requests
 import streamlit as st
 
+from fairer import config
+
+if config.demo:
+    st.warning("This page is disabled in the demo instance.")
+    st.stop()
+
 def _env_int(name: str, default: int) -> int:
     """Read an int from the environment; empty or invalid values fall back to the default."""
     raw = (os.environ.get(name) or "").strip()
@@ -20,10 +26,7 @@ OPENROUTER_API_KEY = os.environ.get("OR_API_KEY", "")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODEL = "openrouter/free"
 
-FUSEKI_URL = os.environ.get("FUSEKI_URL", "http://fuseki:3030")
-# Prefer a READ-ONLY Fuseki user for the chat; falls back to the admin credentials.
-FUSEKI_USER = os.environ.get("FUSEKI_CHAT_USER") or os.environ.get("FUSEKI_USER", "admin")
-FUSEKI_PASSWORD = os.environ.get("FUSEKI_CHAT_PASSWORD") or os.environ.get("FUSEKI_PASSWORD", "")
+from fairer import triplestore
 
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "")
 OLLAMA_PORT = _env_int("OLLAMA_PORT", 11434)
@@ -53,16 +56,21 @@ OLLAMA_TOOL_CAPABLE_MODELS = {
 }
 
 # ── SPARQL safety ──────────────────────────────────────────────────────────────
-# Best-effort filter. The real protection is a read-only Fuseki user (see above).
+# Best-effort filter. OxyGraph has no user accounts, so this filter is the
+# main guard against update queries from the chat.
 FORBIDDEN_SPARQL = re.compile(
     r"\b(SERVICE|INSERT|DELETE|LOAD|CLEAR|DROP|CREATE|COPY|MOVE|ADD|WITH|USING)\b", re.IGNORECASE
 )
 _COMMENT_LINE = re.compile(r"^\s*#.*$", re.MULTILINE)
 _PREFIX_LINE = re.compile(r"^\s*(PREFIX\s+\S*\s*<[^>]*>|BASE\s+<[^>]*>)\s*", re.IGNORECASE | re.MULTILINE)
+# Prolog tokens at the very start of the query (also covers several
+# prefixes on one line, which _PREFIX_LINE's line anchor misses).
+_PROLOGUE = re.compile(r"^(?:\s*(?:PREFIX\s+\S+\s*<[^>]*>|BASE\s*<[^>]*>)\s*)+", re.IGNORECASE)
 
 
 def is_safe_sparql(query: str) -> bool:
     stripped = _PREFIX_LINE.sub("", _COMMENT_LINE.sub("", query)).strip()
+    stripped = _PROLOGUE.sub("", stripped)
     if not re.match(r"(SELECT|ASK)\b", stripped, re.IGNORECASE):
         return False
     return not FORBIDDEN_SPARQL.search(stripped)
@@ -70,26 +78,13 @@ def is_safe_sparql(query: str) -> bool:
 
 # ── SPARQL tool implementation ─────────────────────────────────────────────────
 def run_sparql(dataset: str, query: str) -> str:
-    """Execute a SPARQL SELECT/ASK query against an allowed Fuseki dataset."""
+    """Execute a SPARQL SELECT/ASK query against an allowed OxyGraph dataset."""
     if dataset not in ALLOWED_DATASETS:
         return f"Unknown dataset. Allowed datasets: {', '.join(sorted(ALLOWED_DATASETS))}"
     if not is_safe_sparql(query):
         return "Only plain SELECT or ASK queries are allowed (no SERVICE, updates, etc.)."
     try:
-        response = requests.post(
-            f"{FUSEKI_URL}/{dataset}/sparql",
-            data={"query": query},
-            headers={"Accept": "application/sparql-results+json"},
-            auth=(FUSEKI_USER, FUSEKI_PASSWORD),
-            timeout=30,
-        )
-        if response.status_code == 400:
-            # Syntax errors: useful for the LLM to correct its query
-            return f"SPARQL syntax error: {response.text[:300]}"
-        if response.status_code != 200:
-            print(f"[ai_chat] SPARQL HTTP {response.status_code}: {response.text[:500]}")
-            return f"SPARQL query failed (HTTP {response.status_code})."
-        results = response.json()
+        results = triplestore.sparql_query(dataset, query)
         if "boolean" in results:  # ASK query
             return f"Result: {results['boolean']}"
         bindings = results.get("results", {}).get("bindings", [])
@@ -104,28 +99,28 @@ def run_sparql(dataset: str, query: str) -> str:
             lines.append(f"... ({len(bindings) - 500} more rows truncated)")
         lines.append(f"\nTotal rows returned: {len(bindings)}")
         return "\n".join(lines)
+    except requests.HTTPError as e:
+        if e.response.status_code == 400:
+            # Syntax errors: useful for the LLM to correct its query
+            return f"SPARQL syntax error: {e.response.text[:300]}"
+        print(f"[ai_chat] SPARQL HTTP {e.response.status_code}: {e.response.text[:500]}")
+        return f"SPARQL query failed (HTTP {e.response.status_code})."
     except Exception as e:
         print(f"[ai_chat] SPARQL execution error: {e}")
         return "SPARQL execution failed. The triplestore may be temporarily unavailable."
 
 
 @st.cache_data(ttl=60)
-def _fetch_fuseki_datasets() -> list[str]:
+def _fetch_oxigraph_datasets() -> list[str]:
     """Raises on failure so that failures are not cached."""
-    response = requests.get(
-        f"{FUSEKI_URL}/$/datasets",
-        auth=(FUSEKI_USER, FUSEKI_PASSWORD),
-        timeout=10,
-    )
-    response.raise_for_status()
-    names = [d["ds.name"].lstrip("/") for d in response.json().get("datasets", [])]
+    names = triplestore.list_graphs()
     return sorted(n for n in names if n in ALLOWED_DATASETS)
 
 
-def list_fuseki_datasets() -> str:
-    """List the available (allowed) datasets on the Fuseki server."""
+def list_oxigraph_datasets() -> str:
+    """List the available (allowed) datasets in the OxyGraph store."""
     try:
-        return "Available datasets: " + ", ".join(_fetch_fuseki_datasets())
+        return "Available datasets: " + ", ".join(_fetch_oxigraph_datasets())
     except Exception as e:
         print(f"[ai_chat] Error listing datasets: {e}")
         return "Dataset list is currently unavailable."
@@ -138,7 +133,7 @@ TOOLS = [
         "function": {
             "name": "sparql_query",
             "description": (
-                "Execute a SPARQL SELECT query against a named Fuseki dataset. "
+                "Execute a SPARQL SELECT query against a named OxyGraph dataset. "
                 "Use dataset 'FAIR_Metrics' for metric definitions, labels, and dimension mappings. "
                 "Use dataset 'bonares', 'openagrar', 'e!dal', 'nsfi', 'publisso', or 'demo' for "
                 "DQV measurement data (scores per DOI). "
@@ -149,7 +144,7 @@ TOOLS = [
                 "properties": {
                     "dataset": {
                         "type": "string",
-                        "description": "The Fuseki dataset name to query (e.g. 'bonares', 'FAIR_Metrics', 'demo')"
+                        "description": "The OxyGraph dataset name to query (e.g. 'bonares', 'FAIR_Metrics', 'demo')"
                     },
                     "query": {
                         "type": "string",
@@ -164,7 +159,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "list_datasets",
-            "description": "List all available datasets on the Fuseki server.",
+            "description": "List all available datasets in the OxyGraph store.",
             "parameters": {
                 "type": "object",
                 "properties": {}
@@ -177,43 +172,45 @@ TOOLS = [
 SYSTEM_PROMPT = """You are a FAIR data quality assistant integrated into a Streamlit application 
 that evaluates research datasets against the FAIR principles (Findable, Accessible, Interoperable, Reusable).
 
-You have access to a Fuseki triplestore containing FAIR evaluation results stored as RDF using the 
+You have access to an OxyGraph triplestore containing FAIR evaluation results stored as RDF using the 
 W3C Data Quality Vocabulary (DQV). You can query it using the sparql_query tool.
 
 Key dataset structure (EXACT — based on actual RDF):
 - Measurement datasets: 'bonares', 'openagrar', 'e!dal', 'nsfi', 'publisso', 'demo'
-- 'FAIR_Metrics' dataset holds metric definitions, labels, dimensions
+- 'FAIR_Metrics' dataset holds metric definitions, labels, dimensions, and the FAIR principle concepts
 - 'demo' holds the most recently uploaded evaluation results
+- The dataset IRI IS the DOI: <https://doi.org/<doi>>
 
 RDF graph pattern (follow this exactly):
-  fairagro:dataset-<encoded-doi>  a dcat:Dataset
+  <https://doi.org/10.20387/example>  a dcat:Dataset
       dcterms:title "..."
-      dcat:distribution fairagro:distribution-<encoded-doi>
+      dcat:distribution <https://fairagro.net/access/10.20387%2Fexample>
+      dqv:hasQualityMetadata <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z>
 
-  fairagro:distribution-<encoded-doi>  a dcat:Distribution
-      dqv:hasQualityMeasurement fairagro:fes_measurement-N__<encoded-doi>
-      dqv:hasQualityMeasurement fairagro:fuji_measurement-N__<encoded-doi>
-      dcat:accessURL <https://doi.org/...>
+  # one dqv:QualityMetadata container per evaluation run:
+  <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z>  a dqv:QualityMetadata
+      dqv:hasQualityMeasurement <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z/m01>
+      prov:wasAttributedTo fairagro:FAIRChampion
+      prov:wasGeneratedBy <https://fairagro.net/activity/10.20387%2Fexample/20261211T100000Z>
 
-  fairagro:fes_measurement-N__<encoded-doi>  a dqv:QualityMeasurement
-      dqv:computedBy fairagro:FAIREvaluationServices
-      dqv:isMeasurementOf fairagro:FES-SomeMetricName
+  <https://fairagro.net/activity/10.20387%2Fexample/20261211T100000Z>  a prov:Activity
+      prov:startedAtTime "2026-12-11T10:00:00+00:00"^^xsd:dateTime
+
+  <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z/m01>  a dqv:QualityMeasurement
+      dqv:isMeasurementOf fairagro:Champion-SomeMetricName
+      dqv:computedOn <https://doi.org/10.20387/example>
       dqv:value "0.0"^^xsd:float
-
-  fairagro:fuji_measurement-N__<encoded-doi>  a dqv:QualityMeasurement
-      dqv:computedBy fairagro:FUJIAutomatedFAIRDataAssessmentTool
-      dqv:isMeasurementOf fairagro:FsF-SomeMetricName-N
-      dqv:value "1.0"^^xsd:float
-
-  fairagro:fc_measurement-N__<encoded-doi>  a dqv:QualityMeasurement
-      dqv:computedBy fairagro:FAIRChecker
-      dqv:isMeasurementOf fairagro:FC-SomeMetricName-<FAIR-principle>
-      dqv:value "0.0"^^xsd:float
+      fairagro:rawResult "fail"
+      prov:wasAttributedTo fairagro:FAIRChampion
 
 - dqv:value is xsd:float, AVG(?value) works directly
-- Service URIs: fairagro:FAIREvaluationServices, fairagro:FUJIAutomatedFAIRDataAssessmentTool, fairagro:FAIRChecker
+- fairagro:rawResult is the native service output (Champion: "pass"/"fail"/"indeterminate"; FC: 0/1/2; FUJI: the raw ratio)
+- Service URIs: fairagro:FAIRChampion, fairagro:FUJIAutomatedFAIRDataAssessmentTool, fairagro:FAIRChecker
 - Dimension info is ONLY in FAIR_Metrics dataset, not in measurement datasets
 - Dimensions: Findability, Accessibility, Interoperability, Reusability
+- Runs: a dataset accumulates one dqv:QualityMetadata container per evaluation run. For "current"
+  scores, only the latest run per (DOI, metric) counts — the one whose container's
+  prov:wasGeneratedBy activity has the MAX(prov:startedAtTime)
 
 Useful SPARQL prefixes:
 PREFIX dqv: <http://www.w3.org/ns/dqv#>
@@ -244,54 +241,63 @@ SELECT ?dataset ?title WHERE {
   OPTIONAL { ?dataset dcterms:title ?title }
 }
 
-# Get average FAIR score per dataset:
+# Get average FAIR score per dataset (latest run per DOI/metric only):
 PREFIX dqv: <http://www.w3.org/ns/dqv#>
 PREFIX dcat: <http://www.w3.org/ns/dcat#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
 SELECT ?dataset ?title (AVG(?value) AS ?avgScore) WHERE {
-  ?dataset a dcat:Dataset ;
-           dcat:distribution ?dist .
+  {
+    SELECT ?dataset ?metric (MAX(?start) AS ?maxStart) WHERE {
+      ?run dqv:hasQualityMeasurement ?m ;
+           prov:wasGeneratedBy ?act .
+      ?act prov:startedAtTime ?start .
+      ?m dqv:isMeasurementOf ?metric ;
+         dqv:computedOn ?dataset .
+    } GROUP BY ?dataset ?metric
+  }
+  ?dataset a dcat:Dataset .
   OPTIONAL { ?dataset dcterms:title ?title }
-  ?dist dqv:hasQualityMeasurement ?measurement .
-  ?measurement dqv:value ?value .
+  ?run2 dqv:hasQualityMeasurement ?measurement ;
+        prov:wasGeneratedBy ?act2 .
+  ?act2 prov:startedAtTime ?start2 .
+  ?measurement dqv:isMeasurementOf ?metric ;
+               dqv:value ?value .
+  FILTER(?start2 = ?maxStart)
 } GROUP BY ?dataset ?title ORDER BY DESC(?avgScore)
 
 # Get all scores for one specific dataset, broken down by service:
 PREFIX dqv: <http://www.w3.org/ns/dqv#>
-PREFIX dcat: <http://www.w3.org/ns/dcat#>
-PREFIX fairagro: <https://fairagro.net/ontology#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
 SELECT ?metric ?service ?value WHERE {
-  fairagro:dataset-10.20387%2Fbonares-8186afbb-mnkv-ft18 dcat:distribution ?dist .
-  ?dist dqv:hasQualityMeasurement ?measurement .
-  ?measurement dqv:isMeasurementOf ?metric ;
-               dqv:computedBy ?service ;
-               dqv:value ?value .
+  ?measurement dqv:computedOn <https://doi.org/10.20387/bonares-8186afbb-mnkv-ft18> ;
+               dqv:isMeasurementOf ?metric ;
+               dqv:value ?value ;
+               prov:wasAttributedTo ?service .
 }
 # service values will be one of:
-#   fairagro:FAIREvaluationServices  (FES, metric URIs start with fairagro:FES-)
+#   fairagro:FAIRChampion  (Champion, metric URIs start with fairagro:Champion-)
 #   fairagro:FUJIAutomatedFAIRDataAssessmentTool  (FUJI, metric URIs start with fairagro:FsF-)
 #   fairagro:FAIRChecker  (FC, metric URIs start with fairagro:FC-)
 
 # Get failed metrics (score = 0.0) across all datasets:
 PREFIX dqv: <http://www.w3.org/ns/dqv#>
 PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT ?dataset ?metric ?service WHERE {
-  ?dataset a dcat:Dataset ;
-           dcat:distribution ?dist .
-  ?dist dqv:hasQualityMeasurement ?measurement .
-  ?measurement dqv:isMeasurementOf ?metric ;
-               dqv:computedBy ?service ;
-               dqv:value ?value .
+  ?measurement dqv:computedOn ?dataset ;
+               dqv:isMeasurementOf ?metric ;
+               dqv:value ?value ;
+               prov:wasAttributedTo ?service .
+  ?dataset a dcat:Dataset .
   FILTER(?value = "0.0"^^xsd:float)
 }
 
 # Get scores by FAIR dimension (joins measurement dataset with FAIR_Metrics):
 # Step 1 — run in measurement dataset (e.g. demo):
 PREFIX dqv: <http://www.w3.org/ns/dqv#>
-PREFIX dcat: <http://www.w3.org/ns/dcat#>
 SELECT ?metric (AVG(?value) AS ?avgScore) WHERE {
-  ?dist dqv:hasQualityMeasurement ?measurement .
   ?measurement dqv:isMeasurementOf ?metric ;
                dqv:value ?value .
 } GROUP BY ?metric
@@ -310,18 +316,18 @@ CRITICAL SPARQL RULES:
 - Never repeat the subject variable as a predicate
 - Use OPTIONAL for properties that may not exist on all resources
 - Use LIMIT only when explicitly exploring unknown data structure — never when the user asks to list or retrieve all items of something
-- Use the exact URI patterns shown above for fairagro datasets
+- Reach measurements via dqv:computedOn (the dataset IRI, which is the DOI) and prov:wasAttributedTo (the service) — never via dcat:distribution
+- If two triple patterns share a subject, join them in one semicolon-separated group; separate patterns on the same subject can silently return no rows
 - When unsure about property names, first run a broad SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 10 to explore
 
 When answering questions:
 - Always query the data rather than making assumptions about scores
 - Cross-reference metric URIs between measurement datasets and FAIR_Metrics for labels/definitions
-- Be specific about which evaluation service (FES/FUJI/FC) produced each result
+- Be specific about which evaluation service (Champion/FUJI/FC) produced each result
 - Suggest concrete improvements when scores are low
 - When tool results contain tabular data, present ALL rows to the user in a readable format — never summarize or truncate unless there are more than 50 rows, in which case group or summarize meaningfully
 - Always state the total number of results returned
 - dqv:value is stored as xsd:float — AVG(?value) works directly, no casting needed
-- Never use dqv:computedOn — measurements are reached via dcat:distribution then dqv:hasQualityMeasurement
 - If a query fails, try a simpler exploratory query first to understand the data structure"""
 
 # ── Tool dispatch ──────────────────────────────────────────────────────────────
@@ -331,7 +337,7 @@ def dispatch_tool(name: str, args: dict) -> str:
     if name == "sparql_query":
         return run_sparql(str(args.get("dataset", "")), str(args.get("query", "")))
     elif name == "list_datasets":
-        return list_fuseki_datasets()
+        return list_oxigraph_datasets()
     return f"Unknown tool: {name}"
 
 
@@ -576,7 +582,7 @@ st.title("🤖 AI FAIR Analysis Chat")
 require_password()
 
 st.markdown(
-    "Ask questions about FAIR evaluation results stored in Fuseki. "
+    "Ask questions about FAIR evaluation results stored in OxyGraph. "
     "The assistant can query any dataset directly to answer your questions."
 )
 
@@ -633,14 +639,14 @@ with st.sidebar:
 
     st.markdown("---")
     st.subheader("Available Datasets")
-    st.caption(list_fuseki_datasets())
+    st.caption(list_oxigraph_datasets())
 
     st.markdown("---")
     st.subheader("Example Questions")
     examples = [
         "What datasets are in the demo dataset and what are their overall FAIR scores?",
         "Which metrics failed most often across all bonares datasets?",
-        "Compare findability scores between FES and FUJI for the demo dataset",
+        "Compare findability scores between FAIR Champion and FUJI for the demo dataset",
         "What are the top 3 improvements I could make to improve accessibility?",
         "List all metrics in FAIR_Metrics and their dimensions",
         "Which bonares dataset has the highest reusability score?",

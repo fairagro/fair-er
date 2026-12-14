@@ -1,0 +1,160 @@
+"""Streamlit rendering of FAIR assessment results: summary cards, chart, filterable checks table, priorities."""
+
+from statistics import mean
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from fairer.overview_builder import TOOL_ORDER
+from fairer.recommendations import PRINCIPLE_ORDER
+
+DIMENSIONS = ["Findability", "Accessibility", "Interoperability", "Reusability"]
+STATUS_ORDER = {"fail": 0, "partial": 1, "pass": 2}
+STATUS_ICON = {"pass": "✅", "partial": "🟡", "fail": "❌"}
+TOOL_LABEL = {"Champion": "Champion", "F-UJI": "FUJI", "FC": "FC"}
+LEVEL_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
+# Service colors: distinct hues that are not traffic-light colors (score
+# values are always shown as red/yellow/green elsewhere in the app); blue
+# and purple read too alike at small sizes, so Champion is brown.
+_CHART_COLORS = {"Champion": "#9c6612", "FUJI": "#17becf", "FC": "#4c78a8"}
+
+
+def render_results(overview: dict, scores: dict, doi: str) -> None:
+    st.markdown(f"### Result for `{doi}`")
+    _summary_cards(overview)
+    st.plotly_chart(_dimension_chart(scores), use_container_width=True)
+    entries = [e for tool_entries in overview["details"].values() for e in tool_entries]
+    _checks_table(entries)
+    _priorities(overview["priorities"])
+    if overview["unmapped"]:
+        with st.expander(f"{len(overview['unmapped'])} metrics without an explanation"):
+            st.code(", ".join(overview["unmapped"]))
+
+
+def _summary_cards(overview: dict) -> None:
+    tools = overview["tools"]
+    if not tools:
+        st.info("No evaluations available.")
+        return
+    present = [t for t in TOOL_ORDER if t in tools]
+    cols = st.columns([1.3] + [1.0] * len(present))
+    with cols[0]:
+        with st.container(border=True):
+            overall = mean(tools[t]["overall"] for t in present)
+            met = sum(tools[t]["counts"]["pass"] for t in present)
+            total = sum(sum(tools[t]["counts"].values()) for t in present)
+            st.metric("Overall", f"{overall:.0%}", f"{met}/{total} checks passed")
+            st.progress(overall)
+    for col, tool in zip(cols[1:], present):
+        with col:
+            with st.container(border=True):
+                t = tools[tool]
+                total = sum(t["counts"].values())
+                st.metric(TOOL_LABEL[tool], f"{t['overall']:.0%}",
+                          f"{t['counts']['pass']}/{total} passed")
+                st.progress(t["overall"])
+
+
+def _dimension_chart(scores: dict) -> go.Figure:
+    fig = go.Figure()
+    for key, name in (("champion", "Champion"), ("fuji", "FUJI"), ("fc", "FC")):
+        dims = scores.get(key, {})
+        if not dims:
+            continue
+        values = [dims.get(f"{d.lower()}_score", 0) for d in DIMENSIONS]
+        fig.add_trace(go.Bar(
+            x=DIMENSIONS,
+            y=values,
+            name=name,
+            marker_color=_CHART_COLORS[name],
+            text=[f"{v:.0%}" for v in values],
+            textposition="outside",
+            hovertemplate=f"{name}<br>{{x}}: {{y:.0%}}<extra></extra>",
+        ))
+    fig.update_layout(
+        barmode="group",
+        yaxis_range=[0, 1.18],
+        height=380,
+        margin=dict(l=10, r=10, t=20, b=10),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02),
+    )
+    return fig
+
+
+def _checks_table(entries: list) -> None:
+    if not entries:
+        st.caption("No checks available.")
+        return
+
+    tools_present = [TOOL_LABEL[t] for t in TOOL_ORDER
+                     if any(e["tool"] == t for e in entries)]
+
+    st.markdown("#### Alle Checks")
+    c1, c2, c3 = st.columns(3)
+    f_dim = c1.multiselect("Dimension", DIMENSIONS, default=DIMENSIONS)
+    f_status = c2.multiselect(
+        "Status", ["pass", "partial", "fail"],
+        default=["pass", "partial", "fail"],
+        format_func=lambda s: f"{STATUS_ICON[s]} {s}",
+    )
+    f_tool = c3.multiselect("Tool", tools_present, default=tools_present)
+
+    filtered = [e for e in entries
+                if e["dimension"] in f_dim
+                and e["status"] in f_status
+                and TOOL_LABEL[e["tool"]] in f_tool]
+    filtered.sort(key=lambda e: (
+        STATUS_ORDER[e["status"]],
+        PRINCIPLE_ORDER.index(e["principle"]) if e["principle"] in PRINCIPLE_ORDER else len(PRINCIPLE_ORDER),
+        TOOL_ORDER.index(e["tool"]),
+    ))
+
+    table = pd.DataFrame([{
+        "Status": STATUS_ICON[e["status"]],
+        "Dimension": e["dimension"],
+        "Principle": e["principle"],
+        "Check": e["label"],
+        "Tool": TOOL_LABEL[e["tool"]],
+        "Score": e["score"],
+        "Finding": e["text"],
+    } for e in filtered])
+
+    st.dataframe(
+        table,
+        use_container_width=True,
+        hide_index=True,
+        height=440,
+        column_config={
+            "Score": st.column_config.ProgressColumn("Score", format="percent"),
+            "Finding": st.column_config.TextColumn("Finding", width="large"),
+        },
+    )
+    st.caption(f"{len(filtered)} of {len(entries)} checks")
+
+
+def _priorities(priorities: list) -> None:
+    st.markdown("#### What to improve first")
+    if not priorities:
+        st.success("All checks passed – nothing to improve.")
+        return
+
+    high = [p for p in priorities if p["level"] == "high"]
+    rest = [p for p in priorities if p["level"] != "high"]
+    for p in high:
+        _priority_block(p, expanded=True)
+    if rest:
+        for p in rest:
+            with st.expander(_priority_header(p)):
+                st.caption(p["advice"])
+
+
+def _priority_header(p: dict) -> str:
+    flagged = ", ".join(TOOL_LABEL[t] for t in p["tools_flagging"])
+    return f"{LEVEL_ICON[p['level']]} {p['principle']} – {p['title']} (flagged by {flagged})"
+
+
+def _priority_block(p: dict, expanded: bool) -> None:
+    with st.container(border=True):
+        st.markdown(_priority_header(p))
+        st.caption(p["advice"])

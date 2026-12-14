@@ -1,7 +1,8 @@
 [server]
 enableStaticServing = true
-enableCORS = false
-enableXsrfProtection = false
+# XSRF protection needs CORS enabled (Streamlit restricts origins automatically).
+enableCORS = true
+enableXsrfProtection = true
 headless = true
 port = 8501
 
@@ -10,6 +11,20 @@ baseUrlPath = ""               # uncomment this line for root /
 
 [browser]
 # serverAddress = "daten.ktbl.de"
+
+[theme]
+base = "light"
+# FAIRagro green – used as the app accent and as the fill of the
+# "active" picker chips (st.button type="primary") in the SPARQL Explorer.
+primaryColor = "#6ABF5C"
+# Brand look: FAIRagro's house font (bundled in static/fonts, loaded via
+# @font-face in main.py) and a soft green-tinted page background to take
+# the edge off the pure white.
+backgroundColor = "#F5F8F4"
+# Cards, tables, code blocks and widgets sit on this color; pure white
+# keeps them clearly distinguishable from the tinted page background.
+secondaryBackgroundColor = "#FFFFFF"
+font = "Fira Sans"
 
  [client]
   showErrorDetails = "none"

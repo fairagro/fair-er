@@ -1,0 +1,35 @@
+# Secrets / local config
+.env
+.env.demo
+*.pem
+
+# Store + generated + source data (never build into the image). The app reads
+# the store over HTTP from the separate oxigraph_next container; source data
+# under data/ is only used by the scripts/ batch tools.
+oxigraph-data*/
+output/
+data/
+.rdi_cache.json
+.rdi_insights_cache.pkl
+fuji_result.json
+
+# Local development
+.venv/
+.git/
+__pycache__/
+*.pyc
+.idea/
+
+# Not needed at runtime: batch scripts, internal deploy tooling, and the
+# standalone OxyGraph MCP service.
+scripts/
+deploy/
+mcp_server/
+
+# Build/deploy files that don't belong inside the image
+fuji-local.Dockerfile
+docker-compose*.yaml
+Dockerfile
+requirements.txt
+README.md
+*.zip

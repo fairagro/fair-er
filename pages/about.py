@@ -1,27 +1,40 @@
+import re
+from html import escape
+
 import streamlit as st
 
-st.title("About This App")
+from fairer import config
+from fairer.metrics_catalog import build_catalog
+
+st.title("About FAIR-ER")
 st.write(
-    "This application is designed to provide tools and resources for FAIR data evaluation. "
-    "It supports agricultural research by enabling users to assess and improve the FAIRness of their data."
+    "FAIR-ER (FAIR Evaluation Repository) is designed to provide tools and resources for FAIR data "
+    "evaluation. It supports agricultural research by enabling users to assess and improve the "
+    "FAIRness of their data."
 )
 
 st.subheader("Features")
-st.markdown(
-    """
-    - **FAIR Evaluation**: Assess the FAIRness of one or more datasets by DOI with three independent
-      tools (FAIR Maturity Evaluation Service, F-UJI and FAIR-Checker), compare their scores per FAIR
-      dimension, and download the results as RDF using the Data Quality Vocabulary (Turtle, RDF/XML,
-      N-Triples or JSON-LD).
-    - **AI Analysis**: Ask questions about stored evaluation results in natural language. The assistant
-      answers by querying the triplestore with SPARQL.
-    - **SPARQL Explorer**: Query and explore the linked data of the FAIR metrics and the evaluated
-      repositories.
-    - **RDI Evaluation**: Sample FAIR scores for research data infrastructures (RDIs).
-    - **Resource Uploader**: Publish an RDF file and get a URL under which it can be retrieved.
-    - **GitHub Repository**: Access the source code and documentation.
-    """
+st.caption("What the individual pages of this app can do.")
+features = (
+    "    - **FAIR Evaluation**: Assess the FAIRness of one or more datasets by DOI with three independent\n"
+    "      tools (FAIR Maturity Evaluation Service, F-UJI and FAIR-Checker), compare their scores per FAIR\n"
+    "      dimension, and download the results as RDF using the Data Quality Vocabulary (Turtle, RDF/XML,\n"
+    "      N-Triples or JSON-LD).\n"
 )
+if not config.demo:
+    features += (
+        "    - **AI Analysis**: Ask questions about stored evaluation results in natural language. The assistant\n"
+        "      answers by querying the triplestore with SPARQL.\n"
+        "    - **SPARQL Explorer**: Query and explore the linked data of the FAIR metrics and the evaluated\n"
+        "      repositories.\n"
+    )
+features += (
+    "    - **RDI Evaluation**: FAIR scores for research data infrastructures (RDIs) with metric-level\n"
+    "      detail, FAIR-principle grouping and cross-service agreement analysis.\n"
+    "    - **Service Status**: On-demand reachability check for the three external evaluation services.\n"
+    "    - **GitHub Repository**: Access the source code and documentation.\n"
+)
+st.markdown(features)
 
 st.subheader("How the scores are computed")
 st.write(
@@ -32,37 +45,108 @@ st.write(
     "their results are shown side by side and are not meant to be merged into a single number."
 )
 
-st.subheader("FAIR Maturity Evaluation Service")
-st.write(
-    "The [FAIR Maturity Evaluation Service](https://fairsharing.github.io/FAIR-Evaluator-FrontEnd/) is an online platform developed by the FAIRmetrics and FAIRsharing groups. "
-    "It provides resources and guidelines to assess the FAIRness—Findability, Accessibility, Interoperability, and Reusability—of digital resources. "
-    "The service was significantly supported by the DBCLS BioHackathon series, during which much of the back-end code was prototyped. "
+# ── Services and their metrics in detail ──────────────────────────────────────
+# Streamlit does not allow nested expanders, so the per-dimension accordions
+# are rendered as HTML <details> blocks inside each service expander.
+st.markdown(
+    """
+    <style>
+    .fair-dim { margin-bottom: 0.9em; border: 1px solid rgba(49, 53, 57, 0.2); border-radius: 6px; }
+    .fair-dim > summary { font-weight: 600; cursor: pointer; padding: 8px 12px; }
+    .fair-dim[open] > summary { border-bottom: 1px solid rgba(49, 53, 57, 0.2); }
+    .fair-dim > p.dim-def { color: gray; font-style: italic; margin: 8px 12px 0 12px; }
+    .fair-dim > p.dim-note { color: gray; margin: 8px 12px; }
+    .fair-dim table { border-collapse: collapse; width: 100%; margin: 10px 12px 12px 12px; }
+    .fair-dim th, .fair-dim td {
+        border: 1px solid rgba(49, 53, 57, 0.2);
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+    }
+    .fair-dim th { background: rgba(49, 53, 57, 0.06); }
+    .fair-dim tr.principle td { background: rgba(49, 53, 57, 0.03); }
+    .fair-dim small { color: gray; }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-st.subheader("F-UJI Automated FAIR Data Assessment Tool")
-st.write(
-    "[F-UJI](https://www.f-uji.net/) is a web service designed to programmatically assess the FAIRness of research data objects at the dataset level. "
-    "Developed under the umbrella of the FAIRsFAIR project, F-UJI evaluates datasets based on the FAIRsFAIR Data Object Assessment Metrics. "
-    "Users can input a dataset's persistent identifier or URL to receive an assessment of how well it aligns with FAIR principles. "
-    "This tool aids researchers in identifying areas where their datasets meet FAIR criteria and highlights aspects that may require improvement."
+st.subheader("The evaluation services in detail")
+st.caption(
+    "Expand a service to see its metrics grouped by FAIR dimension; each dimension is a collapsible "
+    "section listing, per principle, every individual test and what exactly is checked. Names, codes "
+    "and definitions come from the FAIRagro metric vocabulary (the same vocabulary the evaluation "
+    "results are built from)."
 )
 
-st.subheader("FAIR-Checker")
-st.write(
-    "[FAIR-Checker](https://fair-checker.france-bioinformatique.fr/) is a web tool and API for assessing how FAIR "
-    "digital resources are, and for helping data providers improve the quality of their resources. "
-    "It is developed by the interoperability working group of the French Institute for Bioinformatics (IFB), "
-    "the French node of ELIXIR, and is open source under the MIT license. "
-    "FAIR-Checker works on the metadata of a resource, with a focus on Semantic Web and Knowledge Graph standards: "
-    "it looks for structured RDF metadata, checks whether the terms used are known in major ontology registries, "
-    "and tests for licence, provenance and access-rights information. "
-    "Several of its metrics have a weak and a strong level; this app rescales the raw results to a 0–1 range "
-    "so that they can be compared with the other tools. "
-    "For details, see the "
-    "[FAIR-Checker about page](https://fair-checker.france-bioinformatique.fr/about) and the publication "
-    "by Gaignard et al. (2023) in the Journal of Biomedical Semantics "
-    "([doi:10.1186/s13326-023-00289-5](https://doi.org/10.1186/s13326-023-00289-5))."
-)
+
+def _fc_bare_code(code: str) -> str:
+    match = re.search(r"\(([FAIR]\d(?:\.\d)?[A-B]?)\)\s*$", code)
+    if match:
+        return match.group(1)
+    match = re.search(r"([FAIR]\d(?:\.\d)?[A-B]?)$", code)
+    return match.group(1) if match else code
+
+
+def _metric_cell_html(style: str, m: dict) -> str:
+    if style == "fuji":
+        # F-UJI sub-tests are known by their code, e.g. FsF-F1-01MD-1
+        return f"<code>{escape(m['code'])}</code>"
+    if style == "fc":
+        return f"<b>{escape(m['name'])}</b><br><small>{escape(_fc_bare_code(m['code']))}</small>"
+    return f"<b>{escape(m['name'])}</b><br><small>{escape(m['code'])}</small>"
+
+
+def _table_html(style: str, principles: list) -> str:
+    rows = ["<tr><th>Principle</th><th>Metric</th><th>What the test checks</th></tr>"]
+    for p in principles:
+        head = f"{p['code']} – {p['name']}" if p["name"] else p["code"]
+        rows.append(f'<tr class="principle"><td colspan="3"><b>{escape(head)}</b></td></tr>')
+        for m in p["metrics"]:
+            rows.append(
+                f"<tr><td></td><td>{_metric_cell_html(style, m)}</td>"
+                f"<td>{escape(m['definition'])}</td></tr>"
+            )
+    return "<table>" + "".join(rows) + "</table>"
+
+
+def _dim_count(dim: dict) -> int:
+    return sum(len(p["metrics"]) for p in dim["principles"])
+
+
+def _dim_details_html(style: str, dim: dict, show_definition: bool = True) -> str:
+    count = _dim_count(dim)
+    definition = f'<p class="dim-def">{escape(dim["definition"])}</p>' if show_definition else ""
+    return (
+        f'<details class="fair-dim"><summary>{escape(dim["name"])} – {count} metrics</summary>'
+        f"{definition}{_table_html(style, dim['principles'])}</details>"
+    )
+
+
+for svc in build_catalog():
+    count = sum(_dim_count(d) for d in svc["dimensions"].values())
+    with st.expander(f"{svc['name']} – {count} metrics"):
+        st.markdown(svc["intro"])
+        html = [
+            _dim_details_html(svc["style"], dim)
+            for dim in svc["dimensions"].values()
+        ]
+        if svc["legacy"]:
+            legacy_count = sum(_dim_count(d) for d in svc["legacy"]["dimensions"].values())
+            legacy_dims = "".join(
+                f'<details class="fair-dim"><summary>{escape(dim["name"])} – '
+                f'{_dim_count(dim)} sub-tests</summary>'
+                f'{_table_html(svc["style"], dim["principles"])}</details>'
+                for dim in svc["legacy"]["dimensions"].values()
+            )
+            html.append(
+                f'<details class="fair-dim"><summary>{escape(svc["legacy"]["title"])}</summary>'
+                f'<p class="dim-note">{escape(svc["legacy"]["note"])}</p>'
+                f'<p class="dim-note">Dimension definitions are the same as in the current '
+                f"metric set above.</p>"
+                f"{legacy_dims}</details>"
+            )
+        st.markdown("".join(html), unsafe_allow_html=True)
 
 st.subheader("Contact")
 st.write("For more information, visit the [FAIRagro GitHub repository](https://github.com/fairagro/fair-er).")

@@ -1,0 +1,575 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+@prefix fairagro: <https://fairagro.net/ontology#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://fairagro.net/access/10.4228%2Fd7y2-tw27> a dcat:Distribution ;
+    dcterms:format "Dataset" ;
+    dcat:accessURL <https://doi.org/10.4228/d7y2-tw27> .
+
+<https://fairagro.net/activity/10.4228%2Fd7y2-tw27/20261211T035657Z> a prov:Activity ;
+    rdfs:label "The checking of the dataset's quality"^^xsd:string ;
+    prov:endedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:startedAtTime "2026-12-11T03:56:25.561206+00:00"^^xsd:dateTime ;
+    prov:used <https://doi.org/10.4228/d7y2-tw27> ;
+    prov:wasAssociatedWith fairagro:FAIRChampion,
+        fairagro:FAIRChecker,
+        fairagro:FUJIAutomatedFAIRDataAssessmentTool .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z> a dqv:QualityMetadata ;
+    dqv:hasQualityMeasurement <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m01>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m02>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m03>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m04>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m05>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m06>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m07>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m08>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m09>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m10>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m11>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m12>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m13>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m14>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m15>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m16>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m17>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m18>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m19>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m20>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m21>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m22>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m23>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m24>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m25>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m26>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m27>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m28>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m29>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m30>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m31>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m32>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m33>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m34>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m35>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m36>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m37>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m38>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m39>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m40>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m41>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m42>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m43>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m44>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m45>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m46>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m47>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m48>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m49>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m50>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m51>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m52>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m53>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m54>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m55>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m56>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m57>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m58>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m59>,
+        <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m60> ;
+    prov:wasAttributedTo fairagro:FAIRChampion,
+        fairagro:FAIRChecker,
+        fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    prov:wasGeneratedBy <https://fairagro.net/activity/10.4228%2Fd7y2-tw27/20261211T035657Z> .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m01> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-LicenseStrong ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m02> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-LicenseWeak ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m03> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-QualifiedRefs ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m04> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-LocalXRefs ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m05> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MachineSyntax ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m06> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MachineSemantic ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m07> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-DiscoverableInBing ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "fail" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m08> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataIdentifierFound ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "fail" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m09> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-DataIdentifierFound ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "fail" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m10> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataIdentifierUniqe ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m11> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataIdentifierPersistent ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m12> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataPersistence ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m13> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-DataAuthentication ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "indeterminate" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m14> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataAuthentication ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m15> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-DataOpenProtocol ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "indeterminate" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m16> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-MetadataOpenProtocol ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m17> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-ResolvabilityOfTerms ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m18> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:Champion-ResolvabilityOfValues ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChampion ;
+    fairagro:rawResult "pass" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m19> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-UniqueMetadataIdentifierMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m20> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-UniqueDataIdentifierMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m21> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-MetadataPIDSyntaxMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m22> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-MetadataPIDRegisteredMetric-2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m23> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataPIDSyntaxMetric-4 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m24> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataPIDRegisteredMetric-5 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m25> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DescriptiveCoreMetadataMetric-2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m26> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DescriptiveCoreMetadataMetric-3 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m27> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-InclusionOfDataIdentifierInMetadataMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m28> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-SearchableMetadataMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m29> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-AccessConditionsMetric-1 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m30> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-MetadataRetrievableMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m31> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataRetrievableMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m32> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-MetadataStandardProtocolMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m33> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataStandardProtocolMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m34> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-MetadataAuthProtocolMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m35> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataAuthProtocolMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m36> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-FormalMetadataRepresentationMetric-1 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m37> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-FormalMetadataRepresentationMetric-2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m38> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-SemanticMetadataResourcesMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m39> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-LinksToRelatedEntitiesMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m40> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-LinksToRelatedEntitiesMetric-2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m41> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-ContentDescriptionMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m42> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-ContentDescriptionMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m43> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-LicenseInformationMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m44> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-ProvenanceInformationMetric-1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m45> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-ProvenanceInformationMetric-2 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m46> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-CommunityMetadataStandardMetric-1 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m47> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-CommunityMetadataStandardMetric-3 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "1.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m48> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FsF-DataFileFormatMetric-1 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FUJIAutomatedFAIRDataAssessmentTool ;
+    fairagro:rawResult "0.0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m49> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-UniqueIDs-F1A ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m50> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-PersistentIDs-F1B ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m51> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-StructuredMetadata-F2A ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "1" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m52> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-SharedVocabulariesForMetadata-F2B ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "1" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m53> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-OpenResolutionProtocol-A1.1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m54> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-AuthorisationProcedureOrAccessRights-A1.2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m55> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-MachineReadableFormat-I1 ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "1" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m56> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-UseSharedOntologies-I2 ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "1" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m57> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-ExternalLinks-I3 ;
+    dqv:value "0.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "0" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m58> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-MetadataIncludesLicense-R1.1 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m59> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-MetadataIncludesProvenance-R1.2 ;
+    dqv:value "1.0"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "2" .
+
+<https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m60> a dqv:QualityMeasurement ;
+    dqv:computedOn <https://doi.org/10.4228/d7y2-tw27> ;
+    dqv:isMeasurementOf fairagro:FC-CommunityStandards-R1.3 ;
+    dqv:value "0.5"^^xsd:float ;
+    prov:generatedAtTime "2026-12-11T03:56:57.127095+00:00"^^xsd:dateTime ;
+    prov:wasAttributedTo fairagro:FAIRChecker ;
+    fairagro:rawResult "1" .
+
+<https://doi.org/10.4228/d7y2-tw27> a dcat:Dataset ;
+    dcterms:identifier "10.4228/d7y2-tw27" ;
+    dcterms:issued 2022 ;
+    dcterms:publisher "BonaRes Data Centre (Leibniz Centre for Agricultural Landscape Research (ZALF))" ;
+    dcterms:title "Chemical, physical and biological soil and plant/crop parameters in distance to agricultural field edges" ;
+    dcat:distribution <https://fairagro.net/access/10.4228%2Fd7y2-tw27> ;
+    dqv:hasQualityMetadata <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z> .
+

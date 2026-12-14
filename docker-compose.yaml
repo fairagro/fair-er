@@ -1,16 +1,13 @@
 services:
-  fuseki:
-    image: stain/jena-fuseki
+  oxigraph:
+    image: ghcr.io/oxigraph/oxigraph:latest
     ports:
-      - "4040:3030"
-    environment:
-      ADMIN_PASSWORD: ${FUSEKI_PASSWORD}
-    env_file:
-      - .env
+      - "7878:7878"
+    volumes:
+      - ./oxigraph-data:/data
+    command: serve --location /data --bind 0.0.0.0:7878
     networks:
       - mynetwork
-    volumes:
-      - ./fuseki-data:/fuseki
     restart: always
 
   fair_er:
@@ -18,7 +15,9 @@ services:
     ports:
       - "8501:8501"
     depends_on:
-      - fuseki
+      - oxigraph
+    environment:
+      - OXIGRAPH_URL=http://oxigraph:7878
     volumes:
       - .:/app
     env_file:
@@ -28,7 +27,9 @@ services:
     restart: always
 
   fuji:
-    image: ghcr.io/pangaea-data-publisher/fuji:latest
+    # local wrapper: offizielles 3.5.0-Image + Java für Apache Tika (siehe fuji-local.Dockerfile)
+    # "latest" (4.x) braucht Playwright/Chromium, das im offiziellen Image fehlt
+    image: fuji-local:3.5.0
     ports:
       - "1071:1071"
     environment:
@@ -37,20 +38,19 @@ services:
       - mynetwork
     restart: always
 
-  mcp:
-    build:
-      context: ./mcp_server
-    stdin_open: true
-    tty: false
-    environment:
-      - FUSEKI_URL=http://fuseki:3030
-      - FUSEKI_USER=${FUSEKI_USER:-admin}
-      - FUSEKI_PASSWORD=${FUSEKI_PASSWORD}
-    env_file:
-      - .env
-    networks:
-      - mynetwork
-    restart: always
+  # MCP server: not in use (tested once, retired). Re-enable if needed.
+  # mcp:
+  #   build:
+  #     context: ./mcp_server
+  #   stdin_open: true
+  #   tty: false
+  #   environment:
+  #     - OXIGRAPH_URL=http://oxigraph:7878
+  #   env_file:
+  #     - .env
+  #   networks:
+  #     - mynetwork
+  #   restart: always
 
 networks:
   mynetwork:

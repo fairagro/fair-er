@@ -1,0 +1,61 @@
+# Public demo deployment:
+#   docker compose -f docker-compose.demo.yaml up -d --build
+#
+# The Streamlit app (8501) and the triplestore are reachable from outside;
+# FUJI runs in the internal docker network without a published port.
+# The AI chat and SPARQL explorer pages are disabled via DEMO=1.
+#
+# Host port for the triplestore is configurable via OXIGRAPH_NEXT_HOST_PORT
+# (default 7880). The app always reaches the store on the internal port
+# 7878.
+#
+# Single OxyGraph store: 0.5.14 (service "oxigraph_next", port
+# OXIGRAPH_NEXT_HOST_PORT). During the store migration (ontology
+# redesign, 2026-12-11) a legacy 0.5.11 store (service "oxigraph",
+# ./oxigraph-data) ran alongside; it was archived on 2026-12-13 (data
+# kept in ./oxigraph-data.legacy-20261213, service removed from this
+# file).
+
+services:
+  oxigraph_next:
+    # The store; the app's OXIGRAPH_URL points here. Host port
+    # configurable via OXIGRAPH_NEXT_HOST_PORT (default 7880).
+    image: ghcr.io/oxigraph/oxigraph:0.5.14
+    ports:
+      - "${OXIGRAPH_NEXT_HOST_PORT:-7880}:7878"
+    volumes:
+      - ./oxigraph-data-next:/data
+    command: serve --location /data --bind 0.0.0.0:7878
+    networks:
+      - demo
+    restart: always
+
+  fuji:
+    # local wrapper: offizielles 3.5.0-Image + Java für Apache Tika (siehe fuji-local.Dockerfile)
+    image: fuji-local:3.5.0
+    # No published port: the app calls FUJI via the internal network.
+    environment:
+      - ENABLE_CORS=true
+    networks:
+      - demo
+    restart: always
+
+  fair_er:
+    build: .
+    ports:
+      - "8501:8501"
+    depends_on:
+      - oxigraph_next
+      - fuji
+    environment:
+      - OXIGRAPH_URL=http://oxigraph_next:7878
+      - DEMO=1
+    env_file:
+      - .env.demo
+    networks:
+      - demo
+    restart: always
+
+networks:
+  demo:
+    driver: bridge
