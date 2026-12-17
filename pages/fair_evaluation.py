@@ -850,23 +850,20 @@ if _just_evaluated and st.session_state["dqv_by_doi"]:
     st.rerun()
 
 # --- Upload to Oxigraph (demo graph) ---
-# Disabled unless UPLOAD_PASSWORD is set in the environment (secure by default).
-# Never shown in public demo mode.
-if st.session_state["dqv_by_doi"] and not config.demo:
+# Only offered when UPLOAD_PASSWORD is set in the environment (secure by
+# default); without it the section is left out entirely. Never shown in
+# public demo mode.
+UPLOAD_PASSWORD = os.environ.get("UPLOAD_PASSWORD", "")
+if st.session_state["dqv_by_doi"] and not config.demo and UPLOAD_PASSWORD:
     st.markdown("---")
-    st.subheader(f"Upload to {STORE_NAME}")
+    st.subheader(f"Save results to {STORE_NAME}")
 
     from fairer import triplestore
 
     OXYGRAPH_DATASET = "demo"  # fixed on purpose: never taken from user input
-    UPLOAD_PASSWORD = os.environ.get("UPLOAD_PASSWORD", "")
 
-    upload_allowed = False
-    if not UPLOAD_PASSWORD:
-        st.info(f"Upload to {STORE_NAME} is disabled on this server.")
-    elif st.session_state.get("upload_authed"):
-        upload_allowed = True
-    else:
+    upload_allowed = bool(st.session_state.get("upload_authed"))
+    if not upload_allowed:
         upload_pw = st.text_input("Upload password", type="password", key="upload_pw_input")
         if upload_pw:
             if hmac.compare_digest(upload_pw.encode("utf-8"), UPLOAD_PASSWORD.encode("utf-8")):
@@ -876,30 +873,34 @@ if st.session_state["dqv_by_doi"] and not config.demo:
                 st.error("Wrong password.")
 
     if upload_allowed:
-        clear_before_upload = st.checkbox("Clear all existing data in demo dataset before uploading", value=True)
+        n_results = len(st.session_state["dqv_by_doi"])
+        st.caption(f"Adds the {n_results} evaluation(s) shown above to the example data in {STORE_NAME}.")
+        clear_before_upload = st.checkbox(
+            "Delete all existing example data first (cannot be undone)",
+            value=False,
+        )
 
-        if st.button(f"⬆ Upload all results to {STORE_NAME} (demo graph)"):
+        if st.button(f"⬆ Save {n_results} evaluation(s) to {STORE_NAME}"):
             import requests as _requests
 
             clear_ok = True
 
-            # Optionally clear all existing data in the demo dataset first
+            # Optionally clear all existing data in the demo graph first
             if clear_before_upload:
                 try:
                     triplestore.clear_graph(OXYGRAPH_DATASET)
                 except _requests.HTTPError as e:
                     print(f"[upload] clear failed: HTTP {e.response.status_code}: {e.response.text[:300]}")
-                    st.error(f"Failed to clear the demo dataset (HTTP {e.response.status_code}).")
+                    st.error(f"Could not delete the existing example data (HTTP {e.response.status_code}).")
                     clear_ok = False
                 except _requests.RequestException as e:
                     print(f"[upload] clear failed: {e}")
-                    st.error("Failed to clear the demo dataset: the triplestore is not reachable.")
+                    st.error(f"Could not delete the existing example data: {STORE_NAME} is not reachable.")
                     clear_ok = False
 
             if clear_ok:
                 upload_results = []
                 progress_oxigraph = st.progress(0)
-                total_uploads = len(st.session_state["dqv_by_doi"])
 
                 for i, (doi, rdf_g) in enumerate(st.session_state["dqv_by_doi"].items(), start=1):
                     try:
@@ -909,7 +910,7 @@ if st.session_state["dqv_by_doi"] and not config.demo:
                             turtle_data.encode("utf-8") if isinstance(turtle_data, str) else turtle_data,
                             content_type="text/turtle",
                         )
-                        upload_results.append(("success", doi, "HTTP 201"))
+                        upload_results.append(("success", doi, ""))
                     except _requests.HTTPError as e:
                         print(f"[upload] {doi}: HTTP {e.response.status_code}: {e.response.text[:300]}")
                         upload_results.append(("error", doi, f"HTTP {e.response.status_code}"))
@@ -917,22 +918,16 @@ if st.session_state["dqv_by_doi"] and not config.demo:
                         print(f"[upload] {doi}: {e}")
                         upload_results.append(("error", doi, "upload failed (see server log)"))
 
-                    progress_oxigraph.progress(int(i / total_uploads * 100))
+                    progress_oxigraph.progress(int(i / n_results * 100))
 
-                # Show results
                 success_count = sum(1 for r in upload_results if r[0] == "success")
                 error_count = len(upload_results) - success_count
 
                 if success_count:
-                    st.success(
-                        f"✅ Successfully uploaded {success_count}/{total_uploads} graphs to the `{OXYGRAPH_DATASET}` dataset.")
-                    with st.expander("Uploaded graphs"):
-                        for status, doi, detail in upload_results:
-                            if status == "success":
-                                st.write(f"**{doi}** → `{detail}`")
+                    st.success(f"✅ {success_count} of {n_results} evaluation(s) saved.")
                 if error_count:
-                    st.error(f"❌ {error_count} upload(s) failed.")
-                    with st.expander("Upload errors"):
+                    st.error(f"❌ {error_count} evaluation(s) could not be saved.")
+                    with st.expander("Details"):
                         for status, doi, detail in upload_results:
                             if status == "error":
                                 st.write(f"**{doi}**: {detail}")
