@@ -1,5 +1,7 @@
 # Template queries
 
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER
+
 # Example DOI used in the single-DOI templates. The dataset IRI is the DOI
 # itself, so the query uses the plain (unencoded) DOI URL.
 DEFAULT_DOI = "10.20387/bonares-b4h2-yd8t"
@@ -56,9 +58,9 @@ FAIR_DIMENSIONS = [
 ]
 
 FAIR_SERVICES = [
-    ("Fair is Fair (FUJI)", "https://fairagro.net/ontology#FsF-"),
-    ("FAIR Champion", "https://fairagro.net/ontology#Champion-"),
-    ("FAIR Checker (FC)", "https://fairagro.net/ontology#FC-"),
+    (F_UJI, "https://fairagro.net/ontology#FsF-"),
+    (FAIR_CHAMPION, "https://fairagro.net/ontology#Champion-"),
+    (FAIR_CHECKER, "https://fairagro.net/ontology#FC-"),
 ]
 
 
@@ -68,7 +70,7 @@ def build_metrics_query(dimension: str | None = None,
 
     Both arguments are display names from FAIR_DIMENSIONS / FAIR_SERVICES
     (or None for "All"). Every combination is a valid query, e.g.
-    Findability metrics of Fair is Fair (FUJI).
+    Findability metrics of F-UJI.
     """
     dim_iri = None
     if dimension is not None:
@@ -92,13 +94,17 @@ def build_metrics_query(dimension: str | None = None,
     return f"""PREFIX dqv: <http://www.w3.org/ns/dqv#>
  PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
  PREFIX fairagro: <https://fairagro.net/ontology#>
+ PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
- SELECT ?metric ?label ?dimension ?definition WHERE {{
+ SELECT ?metric ?label ?dimension ?definition ?status WHERE {{
  {metric_pattern}
    OPTIONAL {{ ?metric skos:prefLabel ?label }}
    OPTIONAL {{ ?metric dqv:inDimension ?dimension }}
    OPTIONAL {{ ?metric skos:definition ?definition }}
- }} ORDER BY ?dimension ?metric
+   # Old F-UJI v0.5 sub-tests stay in the catalog for older results.
+   OPTIONAL {{ ?metric owl:deprecated ?deprecated }}
+   BIND(IF(BOUND(?deprecated), "legacy (F-UJI v0.5)", "current") AS ?status)
+ }} ORDER BY ?status ?dimension ?metric
  """
 
 
@@ -621,7 +627,7 @@ FAIR_TEMPLATE_GROUPS = [
 # The 4 dimension and 3 service metric lists of the FAIR catalog are no
 # longer static templates: the explorer renders them as a two-axis filter
 # (dimension x service, "All" = no filter), so every combination is
-# selectable, e.g. the Findability metrics of Fair is Fair (FUJI).
+# selectable, e.g. the Findability metrics of F-UJI.
 METRICS_FILTER = "Metrics by dimension & service"
 
 RDI_TEMPLATE_GROUPS = [

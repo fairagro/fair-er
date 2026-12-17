@@ -46,7 +46,8 @@ def _summary_cards(overview: dict) -> None:
     present = [t for t in TOOL_ORDER if t in tools]
     st.caption(
         "Score = average test result from 0 (failed) to 1 (passed). "
-        "Below each score: ✅ passed · 🟡 partly met (counts as 0.5) · ❌ failed tests."
+        "Below each score: ✅ passed · 🟡 partly met (counts as 0.5) · ❌ failed tests. "
+        "F-UJI checks a metric with several sub-tests; they are averaged into one test per metric."
     )
     # 2 x 2 grid: wide enough for the full service names and the test counts
     # on one line (four narrow columns truncated "Champion" to "Cham…").

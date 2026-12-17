@@ -5,6 +5,7 @@
 @prefix fairchecker: <https://fair-checker.france-bioinformatique.fr/data/> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix vann: <http://purl.org/vocab/vann/> .
 @prefix voaf: <http://purl.org/vocomp/voaf#> .
@@ -200,6 +201,8 @@ fair:fairPrinciples a skos:ConceptScheme ;
 # ==============================
 
 fair:FsF-GloballyUniqueIdentifierMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F1-01D-1"@en ;
     skos:definition "Identifier is resolvable and follows a defined unique identifier syntax (IRI, URL)"@en ;
@@ -208,6 +211,8 @@ fair:FsF-GloballyUniqueIdentifierMetric-1 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-GloballyUniqueIdentifierMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F1-01D-2"@en ;
     skos:definition "Identifier is not resolvable but follows a UUID or HASH type syntax"@en ;
@@ -216,6 +221,8 @@ fair:FsF-GloballyUniqueIdentifierMetric-2 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-PersistentIdentifierMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F1-02D-1"@en ;
     skos:definition "Identifier follows a defined persistent identifier syntax"@en ;
@@ -224,6 +231,8 @@ fair:FsF-PersistentIdentifierMetric-1 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-PersistentIdentifierMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F1-02D-2"@en ;
     skos:definition "Persistent identifier is resolvable"@en ;
@@ -232,6 +241,8 @@ fair:FsF-PersistentIdentifierMetric-2 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-DescriptiveCoreMetadataMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F2-01M-1"@en ;
     skos:definition "Metadata has been made available via common web methods"@en ;
@@ -256,6 +267,8 @@ fair:FsF-DescriptiveCoreMetadataMetric-3 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-InclusionOfDataIdentifierInMetadataMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F3-01M-1"@en ;
     skos:definition "Metadata contains data content related information (file name, size, type)"@en ;
@@ -280,6 +293,8 @@ fair:FsF-SearchableMetadataMetric-1 a dqv:Metric ;
     dqv:inDimension fair:findability .
 
 fair:FsF-SearchableMetadataMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-F4-01M-2"@en ;
     skos:definition "Metadata is registered in major research data registries (DataCite)"@en ;
@@ -297,6 +312,8 @@ fair:FsF-AccessConditionsMetric-1 a dqv:Metric ;
     dqv:inDimension fair:accessibility .
 
 fair:FsF-AccessConditionsMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-A1-01M-2"@en ;
     skos:definition "Data access information is machine readable"@en ;
@@ -305,6 +322,8 @@ fair:FsF-AccessConditionsMetric-2 a dqv:Metric ;
     dqv:inDimension fair:accessibility .
 
 fair:FsF-AccessConditionsMetric-3 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-A1-01M-3"@en ;
     skos:definition "Data access information is indicated by (not machine readable) standard terms"@en ;
@@ -313,6 +332,8 @@ fair:FsF-AccessConditionsMetric-3 a dqv:Metric ;
     dqv:inDimension fair:accessibility .
 
 fair:FsF-StandardCommunicationProtocolMetadataMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-A1-02M-1"@en ;
     skos:definition "Landing page link is based on standardized web communication protocols."@en ;
@@ -321,6 +342,8 @@ fair:FsF-StandardCommunicationProtocolMetadataMetric-1 a dqv:Metric ;
     dqv:inDimension fair:accessibility .
 
 fair:FsF-StandardCommunicationProtocolDataMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-A1-03D-1"@en ;
     skos:definition "Metadata includes a resolvable link to data based on standardized web communication protocols."@en ;
@@ -346,6 +369,8 @@ fair:FsF-FormalMetadataRepresentationMetric-2 a dqv:Metric ;
     dqv:inDimension fair:interoperability .
 
 fair:FsF-SemanticMetadataResourcesMetric-1 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-I2-01M-1"@en ;
     skos:definition "Vocabulary namespace URIs can be identified in metadata"@en ;
@@ -387,6 +412,8 @@ fair:FsF-ContentDescriptionMetric-1 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-1a a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-1a"@en ;
     skos:definition "Resource type (e.g. dataset) is given in metadata"@en ;
@@ -395,6 +422,8 @@ fair:FsF-ContentDescriptionMetric-1a a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-1b a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-1b"@en ;
     skos:definition "Information about data content (e.g. links) is given in metadata"@en ;
@@ -411,6 +440,8 @@ fair:FsF-ContentDescriptionMetric-2 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-2a a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-2a"@en ;
     skos:definition "File size and type information are specified in metadata"@en ;
@@ -419,6 +450,8 @@ fair:FsF-ContentDescriptionMetric-2a a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-2b a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-2b"@en ;
     skos:definition "Measured variables or observation types are specified in metadata"@en ;
@@ -427,6 +460,8 @@ fair:FsF-ContentDescriptionMetric-2b a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-3 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-3"@en ;
     skos:definition "Data content matches file type and size specified in metadata"@en ;
@@ -435,6 +470,8 @@ fair:FsF-ContentDescriptionMetric-3 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-ContentDescriptionMetric-4 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1-01MD-4"@en ;
     skos:definition "Data content matches measured variables or observation types specified in metadata"@en ;
@@ -451,6 +488,8 @@ fair:FsF-LicenseInformationMetric-1 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-LicenseInformationMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1.1-01M-2"@en ;
     skos:definition "Recognized licence is valid (community specific or registered at SPDX)"@en ;
@@ -483,6 +522,8 @@ fair:FsF-CommunityMetadataStandardMetric-1 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-CommunityMetadataStandardMetric-2 a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1.3-01M-2"@en ;
     skos:definition "Community specific metadata standard is listed in the re3data record of the responsible repository"@en ;
@@ -507,6 +548,8 @@ fair:FsF-DataFileFormatMetric-1 a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-DataFileFormatMetric-1a a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1.3-02D-1a"@en ;
     skos:definition "The format of the data file is an open format"@en ;
@@ -515,6 +558,8 @@ fair:FsF-DataFileFormatMetric-1a a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-DataFileFormatMetric-1b a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1.3-02D-1b"@en ;
     skos:definition "The format of the data file is a long term format"@en ;
@@ -523,6 +568,8 @@ fair:FsF-DataFileFormatMetric-1b a dqv:Metric ;
     dqv:inDimension fair:reusability .
 
 fair:FsF-DataFileFormatMetric-1c a dqv:Metric ;
+    owl:deprecated true ;
+    skos:scopeNote "Legacy: only in the F-UJI v0.5 metric set; F-UJI v0.8 no longer reports this sub-test."@en ;
     fair:implementedBy fair:FUJIAutomatedFAIRDataAssessmentTool ;
     skos:altLabel "FsF-R1.3-02D-1c"@en ;
     skos:definition "The format of the data file is a scientific format"@en ;

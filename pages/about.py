@@ -119,18 +119,37 @@ def _dim_count(dim: dict) -> int:
     return sum(len(p["metrics"]) for p in dim["principles"])
 
 
+# F-UJI sub-test IRIs end in a test number, e.g. FsF-LicenseInformationMetric-1
+# and -2 are two sub-tests of one metric. The results page averages them per
+# metric in the same way (overview_builder), so both pages give the same count.
+_FUJI_SUBTEST = re.compile(r"-\d+[a-c]?$")
+
+
+def _fuji_metric_count(dims) -> int:
+    return len({
+        _FUJI_SUBTEST.sub("", str(m["uri"]).rsplit("#", 1)[-1])
+        for d in dims for p in d["principles"] for m in p["metrics"]
+    })
+
+
 def _dim_details_html(style: str, dim: dict, show_definition: bool = True) -> str:
     count = _dim_count(dim)
     definition = f'<p class="dim-def">{escape(dim["definition"])}</p>' if show_definition else ""
+    unit = "sub-tests" if style == "fuji" else "metrics"
     return (
-        f'<details class="fair-dim"><summary>{escape(dim["name"])} – {count} metrics</summary>'
+        f'<details class="fair-dim"><summary>{escape(dim["name"])} – {count} {unit}</summary>'
         f"{definition}{_table_html(style, dim['principles'])}</details>"
     )
 
 
 for svc in build_catalog():
     count = sum(_dim_count(d) for d in svc["dimensions"].values())
-    with st.expander(f"{svc['name']} – {count} metrics"):
+    if svc["style"] == "fuji":
+        # The results group F-UJI sub-tests per metric, so name both counts.
+        label = f"{svc['name']} – {_fuji_metric_count(svc['dimensions'].values())} metrics ({count} sub-tests)"
+    else:
+        label = f"{svc['name']} – {count} metrics"
+    with st.expander(label):
         st.markdown(svc["intro"])
         html = [
             _dim_details_html(svc["style"], dim)
