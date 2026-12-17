@@ -6,7 +6,11 @@ evaluation tools, stores the results as [Data Quality Vocabulary
 (DQV)](https://www.w3.org/TR/vocab-dqv/) linked data in an
 [OxyGraph](https://github.com/oxigraph/oxigraph) triplestore, and provides
 interactive tools to explore both the evaluation results and the FAIR metrics
-themselves.
+themselves. Each evaluation run is stored as a separate `dqv:QualityMetadata`
+container (referenced from the dataset via `dqv:hasQualityMetadata`) whose
+`dqv:QualityMeasurement` nodes are linked to the container rather than directly
+to the `dcat:Dataset` — a deliberate, documented deviation from the standard
+DQV pattern (see `catalog/FAIR_data_quality_metrics.ttl`).
 
 FAIR-ER is part of the [FAIRagro](https://fairagro.net) project — an NFDI
 consortium (DFG grant 501899475) building FAIR research-data management for
@@ -54,10 +58,8 @@ fair-er/
 ├── example_results/     # stored example DQV graphs used by the demo mode
 ├── data/                # RDI source data (DOI lists, scraped metadata)
 ├── scripts/             # data-provenance and catalog-builder scripts
-├── mcp_server/          # companion OxyGraph MCP server (separate service)
 ├── .streamlit/          # theme configuration
-├── static/              # logo + bundled fonts
-└── deploy/              # deployment helpers
+└── static/              # logo + bundled fonts
 ```
 
 ## Running the app

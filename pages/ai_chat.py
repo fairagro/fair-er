@@ -183,9 +183,15 @@ Key dataset structure (EXACT — based on actual RDF):
 
 RDF graph pattern (follow this exactly):
   <https://doi.org/10.20387/example>  a dcat:Dataset
-      dcterms:title "..."
+      dcterms:title "..."@en            # @en; omitted entirely when the title is unknown
+      dcterms:issued "2020"^^xsd:gYear   # gYear / gYearMonth / date, depending on the source
+      dcterms:publisher <https://fairagro.net/agent/some-organisation>
       dcat:distribution <https://fairagro.net/access/10.20387%2Fexample>
       dqv:hasQualityMetadata <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z>
+
+  # the publisher is a foaf:Agent node, one per distinct publisher name:
+  <https://fairagro.net/agent/some-organisation>  a foaf:Agent
+      foaf:name "Some Organisation"@en
 
   # one dqv:QualityMetadata container per evaluation run:
   <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z>  a dqv:QualityMetadata
@@ -202,8 +208,11 @@ RDF graph pattern (follow this exactly):
       dqv:value "0.0"^^xsd:float
       fairagro:rawResult "fail"
       prov:wasAttributedTo fairagro:FAIRChampion
+      prov:wasGeneratedBy <https://fairagro.net/activity/10.20387%2Fexample/20261211T100000Z>
 
 - dqv:value is xsd:float, AVG(?value) works directly
+- dcterms:title is @en and is simply absent for the few datasets whose title could not be resolved
+- dcterms:publisher is a foaf:Agent node (foaf:name carries the display string), one per distinct publisher
 - fairagro:rawResult is the native service output (Champion: "pass"/"fail"/"indeterminate"; FC: 0/1/2; FUJI: the raw ratio)
 - Service URIs: fairagro:FAIRChampion, fairagro:FUJIAutomatedFAIRDataAssessmentTool, fairagro:FAIRChecker
 - Dimension info is ONLY in FAIR_Metrics dataset, not in measurement datasets
@@ -221,6 +230,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
 
 WORKING SPARQL EXAMPLES — copy these patterns exactly:
 

@@ -19,6 +19,8 @@ Value mapping is unchanged: Champion pass/fail/indeterminate -> 1.0/0.0/0.5;
 FUJI and FC scores rescaled to 0-1 (FC raw 0/1/2 fail/weak/strong -> /2).
 """
 
+import re
+
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -45,10 +47,36 @@ DCAT = Namespace("http://www.w3.org/ns/dcat#")
 DCTERMS = Namespace("http://purl.org/dc/terms/")
 DQV = Namespace("http://www.w3.org/ns/dqv#")
 SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
+FOAF = Namespace("http://xmlns.com/foaf/0.1/")
+
+# Base for publisher/agent nodes derived from a normalised publisher name.
+AGENT_BASE = "https://fairagro.net/agent/"
 
 # Champion normalised score -> native test result (inverse of the
 # pass/fail/indeterminate -> 1.0/0.0/0.5 mapping in Champion_evaluation.py).
 _CHAMPION_RAW = {1.0: "pass", 0.0: "fail", 0.5: "indeterminate"}
+
+
+def _issued_literal(value: str):
+    """Map a published-date string to xsd:gYear / gYearMonth / date.
+
+    Datetimes are truncated to the date part. Returns None when the value
+    cannot be interpreted as a date (so no dcterms:issued is written)."""
+    value = (value or "").strip()
+    if re.fullmatch(r"\d{4}", value):
+        return Literal(value, datatype=XSD.gYear)
+    if re.fullmatch(r"\d{4}-\d{2}", value):
+        return Literal(value, datatype=XSD.gYearMonth)
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", value)
+    if m:
+        return Literal(m.group(1), datatype=XSD.date)
+    return None
+
+
+def _agent_iri(name: str) -> URIRef:
+    """Stable IRI for a publisher name so equal names share one node."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    return URIRef(f"{AGENT_BASE}{slug or 'unknown'}")
 
 # Read the metrics and checkers Turtle files into separate graphs
 metrics_graph = Graph()
@@ -114,6 +142,7 @@ def create_dqv_representation(
     g.bind("fairagro", FAIRAGRO)
     g.bind("prov", PROV)
     g.bind("fairchecker", FAIRCHECKER)
+    g.bind("foaf", FOAF)
 
     # Normalize: strip full URL prefix if present, keep bare DOI
     bare_doi = doi.replace("https://doi.org/", "").replace("http://doi.org/", "")
@@ -142,20 +171,27 @@ def create_dqv_representation(
 
     # Adding dataset information (IRI = the DOI)
     g.add((dataset_uri, RDF.type, DCAT.Dataset))
-    g.add((dataset_uri, DCTERMS.title, Literal(dataset_info["title"])))
+    title = (dataset_info.get("title") or "").strip()
+    if title and title.upper() != "N/A":
+        g.add((dataset_uri, DCTERMS.title, Literal(title, lang="en")))
     g.add((dataset_uri, DCTERMS.identifier, Literal(bare_doi)))
-    if dataset_info.get("published_date", "N/A") != "N/A":
-        g.add((dataset_uri, DCTERMS.issued, Literal(dataset_info["published_date"])))
-    if dataset_info.get("publisher", "N/A") != "N/A":
-        g.add((dataset_uri, DCTERMS.publisher, Literal(dataset_info["publisher"])))
+    issued = _issued_literal(dataset_info.get("published_date"))
+    if issued is not None:
+        g.add((dataset_uri, DCTERMS.issued, issued))
+    publisher = (dataset_info.get("publisher") or "").strip()
+    if publisher and publisher.upper() != "N/A":
+        publisher_uri = _agent_iri(publisher)
+        g.add((dataset_uri, DCTERMS.publisher, publisher_uri))
+        g.add((publisher_uri, RDF.type, FOAF.Agent))
+        g.add((publisher_uri, FOAF.name, Literal(publisher, lang="en")))
     g.add((dataset_uri, DCAT.distribution, distribution_uri))
     g.add((dataset_uri, DQV.hasQualityMetadata, quality_metadata_uri))
 
     # Adding the minimal distribution: accessURL = the DOI URL the services
-    # actually fetch
+    # actually fetch (no dcterms:format - the registry resource_type is not a
+    # file format)
     g.add((distribution_uri, RDF.type, DCAT.Distribution))
     g.add((distribution_uri, DCAT.accessURL, dataset_uri))
-    g.add((distribution_uri, DCTERMS["format"], Literal(dataset_info["resource_type"])))
     if "byteSize" in dataset_info:
         g.add((distribution_uri, DCAT.byteSize, Literal(dataset_info["byteSize"], datatype=XSD.decimal)))
 
@@ -168,7 +204,7 @@ def create_dqv_representation(
     # Adding quality checking activity
     g.add((quality_checking_activity_uri, RDF.type, PROV.Activity))
     g.add((quality_checking_activity_uri, RDFS.label,
-           Literal("The checking of the dataset's quality", datatype=XSD.string)))
+           Literal("The checking of the dataset's quality", lang="en")))
     g.add((quality_checking_activity_uri, PROV.used, dataset_uri))
     for service_uri in services_that_ran:
         g.add((quality_checking_activity_uri, PROV.wasAssociatedWith, service_uri))
@@ -214,6 +250,7 @@ def create_dqv_representation(
         g.add((measurement_uri, DQV.value, Literal(score, datatype=XSD.float)))
         g.add((measurement_uri, FAIRAGRO.rawResult, Literal(str(raw))))
         g.add((measurement_uri, PROV.wasAttributedTo, service_uri))
+        g.add((measurement_uri, PROV.wasGeneratedBy, quality_checking_activity_uri))
         g.add((measurement_uri, PROV.generatedAtTime, Literal(end_time.isoformat(), datatype=XSD.dateTime)))
         measurement_uris.append(measurement_uri)
 
