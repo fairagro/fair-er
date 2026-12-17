@@ -1,7 +1,8 @@
 # FAIR-ER – The FAIR Evaluation Repository
 
 FAIR-ER is a web application and linked-data store for the **FAIR evaluation
-of research data**. It assesses datasets by their DOI with three independent
+of research data**. It assesses publications (datasets and other DOI-registered
+objects) by their DOI with three independent
 evaluation tools, stores the results as [Data Quality Vocabulary
 (DQV)](https://www.w3.org/TR/vocab-dqv/) linked data in an
 [OxyGraph](https://github.com/oxigraph/oxigraph) triplestore, and provides
@@ -18,17 +19,19 @@ the agrosystem-research community.
 
 ## What it does
 
-- **FAIR Evaluation** — assess one or more datasets by DOI with three
-  independent services, compare their scores per FAIR dimension
-  (Findability, Accessibility, Interoperability, Reusability), and download
-  the results as RDF (Turtle, RDF/XML, N-Triples or JSON-LD).
-- **RDI Evaluation** — FAIR scores per research data infrastructure (RDI),
-  with metric-level detail, FAIR-principle grouping and cross-service
-  agreement analysis.
+- **RDI Overview** (start page) — FAIR scores of all research data
+  infrastructures (RDIs) at a glance.
+- **RDI Details** — FAIR scores per RDI with metric-level detail,
+  FAIR-principle grouping and cross-service agreement analysis.
+- **Evaluate a Publication** — assess one or more publications by DOI with
+  the three services, compare their scores per FAIR dimension (Findability,
+  Accessibility, Interoperability, Reusability), and download the results as
+  RDF (Turtle, RDF/XML, N-Triples or JSON-LD).
 - **SPARQL Explorer** — query and explore the linked data of the FAIR metrics
   and the evaluated repositories (read-only in demo mode).
 - **Service Status** — on-demand reachability check for the three external
   evaluation services.
+- **About** — the project, the services and their metric sets.
 - **AI Analysis** — ask questions about stored results in natural language;
   the assistant answers by querying the triplestore with SPARQL (hidden in
   demo mode).
@@ -41,10 +44,26 @@ dimension's score is the average of its metric scores. Because the tools use
 different metrics, their results are shown side by side rather than merged
 into a single number.
 
+Two rules shape the averages:
+
+- **F-UJI sub-tests** — F-UJI checks several metrics with more than one
+  sub-test; the sub-tests are averaged into one result per metric. The
+  23 sub-tests that only exist in the older F-UJI v0.5 metric set are marked
+  as legacy (`owl:deprecated`) in the metric catalog.
+- **FAIR Champion and publication types** — FAIR Champion's tests are designed
+  for datasets. When a DOI is registered as a publication type (e.g. journal
+  article, book, report), its Champion results are kept but left out of the
+  averages. The type comes from the DOI registry (DataCite
+  `resourceTypeGeneral`, else Crossref or OpenAlex) and is stored as
+  `dcterms:type` on the `dcat:Dataset` node; DOIs without a known type count
+  as datasets. Results stored before this rule can be given their type with
+  `python -m fairer.backfill_object_types --dry-run` (then without
+  `--dry-run`).
+
 | Service       | Provider                                   | Endpoint                                        |
 | ------------- | ------------------------------------------ | ----------------------------------------------- |
 | **FAIR-Checker** | France Bioinformatics                   | `https://fair-checker.france-bioinformatique.fr` |
-| **FUJI**      | PANGAEA / DFG                              | runs in the local Docker network                |
+| **F-UJI**     | PANGAEA (FAIRsFAIR)                        | runs in the local Docker network                |
 | **FAIR Champion** | OStrails (successor of the deprecated FES) | `https://tools.ostrails.eu`                    |
 
 ## Repository layout
@@ -57,7 +76,9 @@ fair-er/
 ├── catalog/             # FAIRagro metric + service vocabulary (Turtle)
 ├── example_results/     # stored example DQV graphs used by the demo mode
 ├── data/                # RDI source data (DOI lists, scraped metadata)
-├── scripts/             # data-provenance and catalog-builder scripts
+├── scripts/             # data-provenance and catalog-builder scripts (DOI
+│                        #   lists are harvested via the RDIs' public APIs /
+│                        #   OAI-PMH)
 ├── .streamlit/          # theme configuration
 └── static/              # logo + bundled fonts
 ```
@@ -66,10 +87,12 @@ fair-er/
 
 ### Docker Compose (demo)
 
-The demo deployment runs the Streamlit app, an OxyGraph store and a local FUJI
-instance together:
+The demo deployment runs the Streamlit app, an OxyGraph store and a local F-UJI
+instance together. The F-UJI image is a small local wrapper and has to be built
+once before the first start:
 
 ```sh
+docker build -f fuji-local.Dockerfile -t fuji-local:3.5.0 .
 cp .env.demo.example .env.demo   # adjust as needed
 docker compose -f docker-compose.demo.yaml up -d --build
 ```
@@ -88,6 +111,9 @@ pip install -r requirements.txt
 export OXIGRAPH_URL=http://localhost:7878   # your OxyGraph instance
 DEMO=1 streamlit run main.py
 ```
+
+Without `DEMO=1` the app also offers saving new evaluations to the
+triplestore; set `UPLOAD_PASSWORD` (e.g. in a local `.env`) to enable it.
 
 ## License
 
