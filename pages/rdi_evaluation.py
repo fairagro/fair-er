@@ -7,6 +7,7 @@ from fairer import rdi_insights
 from fairer import rdi_scores
 from fairer.rdi_scores import RDI_DATASETS, DIMENSIONS, get_rdi_scores, rdi_short_name
 from fairer.names import SERVICES
+from fairer.results_ui import full_table_height
 from fairer.score_colors import SCORE_GREEN, SCORE_RED, SCORE_YELLOW, SERVICE_COLORS, score_color_hex
 
 st.title("RDI Details")
@@ -236,7 +237,12 @@ with tab_metrics:
         )
         .reset_index(drop=True)
     )
-    st.dataframe(_styled_score_table(table), use_container_width=True)
+    with st.expander(f"Show all {len(table)} tests as a table"):
+        st.dataframe(
+            _styled_score_table(table),
+            use_container_width=True,
+            height=full_table_height(len(table)),
+        )
 
 with tab_principles:
     st.subheader("Grouped by FAIR principle")

@@ -8,20 +8,20 @@ from fairer.service_health import (HEALTH_ICONS, SERVICE_KEYS, SERVICE_NAMES,
 
 st.title("Service Status")
 st.caption(
-    "Reachability of the external evaluation services used on the FAIR-ER page: "
+    "Reachability of the external evaluation services used on the \"Evaluate a Publication\" page: "
     "FAIR Champion, F-UJI and FAIR-Checker."
 )
 
 st.markdown(
     "The check runs one lightweight probe per service in parallel:\n\n"
-    "    - **FAIR Champion** – fetches the algorithm registry, a cheap GET that "
+    "- **FAIR Champion** – fetches the algorithm registry, a cheap GET that "
     "only needs the service to be up.\n"
-    "    - **F-UJI** – sends an empty evaluation request; a fast validation "
+    "- **F-UJI** – sends an empty evaluation request; a fast validation "
     "error (HTTP 400) proves the API is alive.\n"
-    "    - **FAIR-Checker** – runs a full evaluation of an example DOI, so it is "
+    "- **FAIR-Checker** – runs a full evaluation of an example DOI, so it is "
     "the slowest probe (up to ~45 s, three attempts).\n\n"
     "Timeouts: 3 s to connect, 15 s to read. Unavailable services are "
-    "deselected on the FAIR-ER page – you can re-enable them there at any time."
+    "deselected on the \"Evaluate a Publication\" page – you can re-enable them there at any time."
 )
 
 if st.button("Check service status"):
@@ -38,7 +38,7 @@ if health:
         st.caption(
             f"Status of the external evaluation services (as of "
             f"{st.session_state.get('service_health_at', '?')}){_age} – "
-            "unavailable services are deselected on the FAIR-ER page and can be "
+            "unavailable services are deselected on the \"Evaluate a Publication\" page and can be "
             "re-enabled there."
         )
         for _key in SERVICE_KEYS:

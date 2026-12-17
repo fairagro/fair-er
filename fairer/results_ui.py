@@ -102,6 +102,16 @@ def _dimension_chart(scores: dict) -> go.Figure:
     return fig
 
 
+def full_table_height(rows: int) -> int:
+    """Pixel height that shows every row of an st.dataframe.
+
+    A dataframe shorter than its content scrolls on its own, which traps the
+    mouse wheel while the page is being scrolled and hides the rows below the
+    fold. Sizing it to its content avoids both.
+    """
+    return 35 * (max(rows, 1) + 1) + 3
+
+
 def _checks_table(entries: list) -> None:
     if not entries:
         st.caption("No checks available.")
@@ -144,7 +154,7 @@ def _checks_table(entries: list) -> None:
         table,
         use_container_width=True,
         hide_index=True,
-        height=440,
+        height=full_table_height(len(table)),
         column_config={
             "Score": st.column_config.ProgressColumn("Score", format="percent"),
             "Finding": st.column_config.TextColumn("Finding", width="large"),
