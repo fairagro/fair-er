@@ -41,8 +41,13 @@ st.write(
     "Each tool tests a set of metrics, and every metric result is stored as a quality measurement with a "
     "score between 0 and 1. The metrics are assigned to the four FAIR dimensions "
     "(Findability, Accessibility, Interoperability, Reusability) in the FAIRagro metric vocabulary, "
-    "and the dimension score is the average of its metric scores. Because the tools use different metrics, "
-    "their results are shown side by side and are not meant to be merged into a single number."
+    "and the dimension score is the average of its metric scores. A test that is only partly met counts as 0.5. "
+    "All scores in the app use this 0–1 scale; counts of passed tests are always shown as counts, "
+    "never as percentages.\n\n"
+    "Because the tools use different metrics, their results are primarily meant to be compared side by side. "
+    "The overall scores are a rough orientation: for a single dataset, the overall score is the mean of the "
+    "service scores (each service counts equally); for an RDI, it is the average over all tests of all "
+    "services, so services that run more tests weigh more."
 )
 
 # ── Services and their metrics in detail ──────────────────────────────────────

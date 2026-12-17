@@ -180,13 +180,13 @@ def _headline(entries: list, tools: dict) -> str:
 
     tool_part = f"{n_tools} assessment tool{'s' if n_tools != 1 else ''} ({', '.join(tools)})"
     text = (
-        f"Across {tool_part}, the dataset reaches an average of {overall:.0%} over {len(entries)} checks: "
+        f"Across {tool_part}, the dataset reaches an average score of {overall:.2f} (0–1) over {len(entries)} checks: "
         f"{passed} fully met, {partial} partly met, {failed} not met."
     )
     if len(dim_scores) > 1 and best != worst:
         text += (
-            f" The strongest dimension is {best} ({dim_scores[best]:.0%}), "
-            f"the weakest is {worst} ({dim_scores[worst]:.0%})."
+            f" The strongest dimension is {best} ({dim_scores[best]:.2f}), "
+            f"the weakest is {worst} ({dim_scores[worst]:.2f})."
         )
     return text
 

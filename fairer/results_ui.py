@@ -37,23 +37,43 @@ def _summary_cards(overview: dict) -> None:
     if not tools:
         st.info("No evaluations available.")
         return
+    # One scale app-wide: scores are 0-1 averages (as on the RDI pages); the
+    # test counts below each score are counts, never percentages, so the two
+    # cannot be mistaken for each other (a partial result adds 0.5 to the
+    # score but does not count as passed).
     present = [t for t in TOOL_ORDER if t in tools]
+    st.caption(
+        "Score = average test result from 0 (failed) to 1 (passed); a partly met test "
+        "counts as 0.5. Below each score: how many tests were passed, partly met or failed."
+    )
     cols = st.columns([1.3] + [1.0] * len(present))
     with cols[0]:
         with st.container(border=True):
             overall = mean(tools[t]["overall"] for t in present)
-            met = sum(tools[t]["counts"]["pass"] for t in present)
-            total = sum(sum(tools[t]["counts"].values()) for t in present)
-            st.metric("Overall", f"{overall:.0%}", f"{met}/{total} checks passed")
+            counts = {s: sum(tools[t]["counts"][s] for t in present) for s in ("pass", "partial", "fail")}
+            st.metric(
+                "Overall", f"{overall:.2f}",
+                help="Mean of the service scores – each service counts equally, "
+                     "regardless of how many tests it runs.",
+            )
             st.progress(overall)
+            st.caption(_count_line(counts))
     for col, tool in zip(cols[1:], present):
         with col:
             with st.container(border=True):
                 t = tools[tool]
-                total = sum(t["counts"].values())
-                st.metric(TOOL_LABEL[tool], f"{t['overall']:.0%}",
-                          f"{t['counts']['pass']}/{total} passed")
+                st.metric(
+                    TOOL_LABEL[tool], f"{t['overall']:.2f}",
+                    help=f"Average result of the {sum(t['counts'].values())} {TOOL_LABEL[tool]} tests.",
+                )
                 st.progress(t["overall"])
+                st.caption(_count_line(t["counts"]))
+
+
+def _count_line(counts: dict) -> str:
+    total = sum(counts.values())
+    return (f"{counts['pass']} passed · {counts['partial']} partly · "
+            f"{counts['fail']} failed of {total} tests")
 
 
 def _dimension_chart(scores: dict) -> go.Figure:
@@ -68,9 +88,9 @@ def _dimension_chart(scores: dict) -> go.Figure:
             y=values,
             name=name,
             marker_color=_CHART_COLORS[name],
-            text=[f"{v:.0%}" for v in values],
+            text=[f"{v:.2f}" for v in values],
             textposition="outside",
-            hovertemplate=f"{name}<br>{{x}}: {{y:.0%}}<extra></extra>",
+            hovertemplate=f"{name}<br>{{x}}: {{y:.2f}}<extra></extra>",
         ))
     fig.update_layout(
         barmode="group",
@@ -90,7 +110,7 @@ def _checks_table(entries: list) -> None:
     tools_present = [TOOL_LABEL[t] for t in TOOL_ORDER
                      if any(e["tool"] == t for e in entries)]
 
-    st.markdown("#### Alle Checks")
+    st.markdown("#### All checks")
     c1, c2, c3 = st.columns(3)
     f_dim = c1.multiselect("Dimension", DIMENSIONS, default=DIMENSIONS)
     f_status = c2.multiselect(
