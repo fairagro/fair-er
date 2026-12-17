@@ -10,8 +10,8 @@
 <https://fairagro.net/access/10.5447%2Fipk%2F2020%2F31> a dcat:Distribution ;
     dcat:accessURL <https://doi.org/10.5447/ipk/2020/31> .
 
-<https://fairagro.net/agent/e-dal-plant-genomics-and-phenomics-research-data-repository-pgp-ipk-gatersleben-seeland-ot-gatersleben-corrensstra-e-3-06466-germany> a foaf:Agent ;
-    foaf:name "e!DAL - Plant Genomics and Phenomics Research Data Repository (PGP), IPK Gatersleben, Seeland OT Gatersleben, Corrensstraße 3, 06466, Germany"@en .
+<https://fairagro.net/agent/e-dal-plant-genomics-and-phenomics-research-data-repository-pgp-ipk-gatersleben-seeland-ot-gatersleben-corrensstrasse-3-06466-germany> a foaf:Agent ;
+    foaf:name "e!DAL - Plant Genomics and Phenomics Research Data Repository (PGP), IPK Gatersleben, Seeland OT Gatersleben, Corrensstraße 3, 06466, Germany" .
 
 <https://fairagro.net/quality/10.5447%2Fipk%2F2020%2F31/20261211T035826Z> a dqv:QualityMetadata ;
     dqv:hasQualityMeasurement <https://fairagro.net/quality/10.5447%2Fipk%2F2020%2F31/20261211T035826Z/m01>,
@@ -631,7 +631,7 @@
 <https://doi.org/10.5447/ipk/2020/31> a dcat:Dataset ;
     dcterms:identifier "10.5447/ipk/2020/31" ;
     dcterms:issued "2020"^^xsd:gYear ;
-    dcterms:publisher <https://fairagro.net/agent/e-dal-plant-genomics-and-phenomics-research-data-repository-pgp-ipk-gatersleben-seeland-ot-gatersleben-corrensstra-e-3-06466-germany> ;
+    dcterms:publisher <https://fairagro.net/agent/e-dal-plant-genomics-and-phenomics-research-data-repository-pgp-ipk-gatersleben-seeland-ot-gatersleben-corrensstrasse-3-06466-germany> ;
     dcterms:title "SNP matrix produced for the phylogenetic analysis of Secale genetic diversity presented in the 2019--2021 rye (Secale cereale L. inbred line 'Lo7') genome assembly release."@en ;
     dcat:distribution <https://fairagro.net/access/10.5447%2Fipk%2F2020%2F31> ;
     dqv:hasQualityMetadata <https://fairagro.net/quality/10.5447%2Fipk%2F2020%2F31/20261211T035826Z> .

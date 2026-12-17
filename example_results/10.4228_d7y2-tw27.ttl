@@ -11,7 +11,7 @@
     dcat:accessURL <https://doi.org/10.4228/d7y2-tw27> .
 
 <https://fairagro.net/agent/bonares-data-centre-leibniz-centre-for-agricultural-landscape-research-zalf> a foaf:Agent ;
-    foaf:name "BonaRes Data Centre (Leibniz Centre for Agricultural Landscape Research (ZALF))"@en .
+    foaf:name "BonaRes Data Centre (Leibniz Centre for Agricultural Landscape Research (ZALF))" .
 
 <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z> a dqv:QualityMetadata ;
     dqv:hasQualityMeasurement <https://fairagro.net/quality/10.4228%2Fd7y2-tw27/20261211T035657Z/m01>,

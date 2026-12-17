@@ -11,7 +11,7 @@
     dcat:accessURL <https://doi.org/10.2905/d6ef74c6-ba91-4e37-827e-d0854fbe85dd> .
 
 <https://fairagro.net/agent/european-commission-joint-research-centre-jrc> a foaf:Agent ;
-    foaf:name "European Commission, Joint Research Centre (JRC)"@en .
+    foaf:name "European Commission, Joint Research Centre (JRC)" .
 
 <https://fairagro.net/quality/10.2905%2Fd6ef74c6-ba91-4e37-827e-d0854fbe85dd/20261211T041138Z> a dqv:QualityMetadata ;
     dqv:hasQualityMeasurement <https://fairagro.net/quality/10.2905%2Fd6ef74c6-ba91-4e37-827e-d0854fbe85dd/20261211T041138Z/m01>,

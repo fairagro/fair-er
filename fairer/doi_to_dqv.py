@@ -19,8 +19,6 @@ Value mapping is unchanged: Champion pass/fail/indeterminate -> 1.0/0.0/0.5;
 FUJI and FC scores rescaled to 0-1 (FC raw 0/1/2 fail/weak/strong -> /2).
 """
 
-import re
-
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -29,6 +27,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, PROV, RDF, RDFS, XSD
 
 from fairer.doi_info_fetcher import get_datacite_doi_info
+from fairer.dqv_terms import agent_iri, is_placeholder, issued_literal, text_literal
 from fairer.metric_mappings import (
     champion_metric_mapping,
     fc_metric_mapping,
@@ -49,34 +48,9 @@ DQV = Namespace("http://www.w3.org/ns/dqv#")
 SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
 FOAF = Namespace("http://xmlns.com/foaf/0.1/")
 
-# Base for publisher/agent nodes derived from a normalised publisher name.
-AGENT_BASE = "https://fairagro.net/agent/"
-
 # Champion normalised score -> native test result (inverse of the
 # pass/fail/indeterminate -> 1.0/0.0/0.5 mapping in Champion_evaluation.py).
 _CHAMPION_RAW = {1.0: "pass", 0.0: "fail", 0.5: "indeterminate"}
-
-
-def _issued_literal(value: str):
-    """Map a published-date string to xsd:gYear / gYearMonth / date.
-
-    Datetimes are truncated to the date part. Returns None when the value
-    cannot be interpreted as a date (so no dcterms:issued is written)."""
-    value = (value or "").strip()
-    if re.fullmatch(r"\d{4}", value):
-        return Literal(value, datatype=XSD.gYear)
-    if re.fullmatch(r"\d{4}-\d{2}", value):
-        return Literal(value, datatype=XSD.gYearMonth)
-    m = re.match(r"^(\d{4}-\d{2}-\d{2})", value)
-    if m:
-        return Literal(m.group(1), datatype=XSD.date)
-    return None
-
-
-def _agent_iri(name: str) -> URIRef:
-    """Stable IRI for a publisher name so equal names share one node."""
-    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
-    return URIRef(f"{AGENT_BASE}{slug or 'unknown'}")
 
 # Read the metrics and checkers Turtle files into separate graphs
 metrics_graph = Graph()
@@ -171,19 +145,23 @@ def create_dqv_representation(
 
     # Adding dataset information (IRI = the DOI)
     g.add((dataset_uri, RDF.type, DCAT.Dataset))
+    # Title: omitted when unknown; language tag only when the metadata
+    # source states the language (many RDI titles are German).
     title = (dataset_info.get("title") or "").strip()
-    if title and title.upper() != "N/A":
-        g.add((dataset_uri, DCTERMS.title, Literal(title, lang="en")))
+    if not is_placeholder(title):
+        g.add((dataset_uri, DCTERMS.title, text_literal(title, dataset_info.get("language"))))
     g.add((dataset_uri, DCTERMS.identifier, Literal(bare_doi)))
-    issued = _issued_literal(dataset_info.get("published_date"))
+    issued = issued_literal(dataset_info.get("published_date"))
     if issued is not None:
         g.add((dataset_uri, DCTERMS.issued, issued))
+    # Publisher: one foaf:Agent node per distinct name; foaf:name is a proper
+    # name and carries no language tag.
     publisher = (dataset_info.get("publisher") or "").strip()
-    if publisher and publisher.upper() != "N/A":
-        publisher_uri = _agent_iri(publisher)
+    if not is_placeholder(publisher):
+        publisher_uri = agent_iri(publisher)
         g.add((dataset_uri, DCTERMS.publisher, publisher_uri))
         g.add((publisher_uri, RDF.type, FOAF.Agent))
-        g.add((publisher_uri, FOAF.name, Literal(publisher, lang="en")))
+        g.add((publisher_uri, FOAF.name, Literal(publisher)))
     g.add((dataset_uri, DCAT.distribution, distribution_uri))
     g.add((dataset_uri, DQV.hasQualityMetadata, quality_metadata_uri))
 

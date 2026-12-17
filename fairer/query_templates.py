@@ -133,8 +133,11 @@ RDI_QUERIES = {
  PREFIX prov: <http://www.w3.org/ns/prov#>
 
  SELECT ?dataset ?title ?metric ?metric_name ?value ?service WHERE {
-   ?dataset a dcat:Dataset ;
-            dcterms:title ?title .
+   ?dataset a dcat:Dataset .
+   # Datasets whose title could not be resolved carry no dcterms:title;
+   # fall back to the dataset IRI so they still show up.
+   OPTIONAL { ?dataset dcterms:title ?t }
+   BIND(COALESCE(?t, STR(?dataset)) AS ?title)
 
    ?measurement a dqv:QualityMeasurement ;
                 dqv:computedOn ?dataset ;
@@ -169,8 +172,11 @@ RDI_QUERIES = {
  PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
  SELECT ?dataset ?title (AVG(xsd:float(?value)) AS ?average_score) (COUNT(?value) AS ?measurements) WHERE {
-   ?dataset a dcat:Dataset ;
-            dcterms:title ?title .
+   ?dataset a dcat:Dataset .
+   # Datasets whose title could not be resolved carry no dcterms:title;
+   # fall back to the dataset IRI so they still show up.
+   OPTIONAL { ?dataset dcterms:title ?t }
+   BIND(COALESCE(?t, STR(?dataset)) AS ?title)
    ?measurement a dqv:QualityMeasurement ;
                 dqv:computedOn ?dataset ;
                 dqv:value ?value .
@@ -186,8 +192,11 @@ RDI_QUERIES = {
  PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
  SELECT ?dataset ?title ?dimension_label (AVG(xsd:float(?value)) AS ?average_score) (COUNT(?value) AS ?measurements) WHERE {
-   ?dataset a dcat:Dataset ;
-            dcterms:title ?title .
+   ?dataset a dcat:Dataset .
+   # Datasets whose title could not be resolved carry no dcterms:title;
+   # fall back to the dataset IRI so they still show up.
+   OPTIONAL { ?dataset dcterms:title ?t }
+   BIND(COALESCE(?t, STR(?dataset)) AS ?title)
    ?measurement a dqv:QualityMeasurement ;
                 dqv:computedOn ?dataset ;
                 dqv:value ?value ;
@@ -257,8 +266,11 @@ RDI_QUERIES = {
   # One row per publication x service: the average of all measurements
   # that service produced for the publication, and how many it produced.
   SELECT ?title ?doi ?service_name (AVG(xsd:float(?value)) AS ?average_score) (COUNT(?value) AS ?measurements) WHERE {
-    ?dataset a dcat:Dataset ;
-             dcterms:title ?title .
+    ?dataset a dcat:Dataset .
+    # Datasets whose title could not be resolved carry no dcterms:title;
+    # fall back to the dataset IRI so they still show up.
+    OPTIONAL { ?dataset dcterms:title ?t }
+    BIND(COALESCE(?t, STR(?dataset)) AS ?title)
     BIND(strafter(STR(?dataset), "https://doi.org/") AS ?doi)
     ?measurement a dqv:QualityMeasurement ;
                  dqv:computedOn ?dataset ;
@@ -306,8 +318,11 @@ RDI_QUERIES = {
                      prov:wasAttributedTo <https://fairagro.net/ontology#FUJIAutomatedFAIRDataAssessmentTool> .
       } GROUP BY ?dataset
     }
-    ?dataset a dcat:Dataset ;
-             dcterms:title ?title .
+    ?dataset a dcat:Dataset .
+    # Datasets whose title could not be resolved carry no dcterms:title;
+    # fall back to the dataset IRI so they still show up.
+    OPTIONAL { ?dataset dcterms:title ?t }
+    BIND(COALESCE(?t, STR(?dataset)) AS ?title)
     BIND(strafter(STR(?dataset), "https://doi.org/") AS ?doi)
     BIND((ABS(?fc - ?champion) + ABS(?fc - ?fuji) + ABS(?champion - ?fuji)) / 2 AS ?spread)
   } ORDER BY DESC(?spread) ?title
@@ -457,8 +472,11 @@ RDI_HEALTH_QUERIES = {
  # Publications whose number of quality measurements differs from the
  # normal count (the count shared by most publications in this dataset).
  SELECT ?dataset ?title ?n WHERE {
-   ?dataset a dcat:Dataset ;
-            dcterms:title ?title .
+   ?dataset a dcat:Dataset .
+   # Datasets whose title could not be resolved carry no dcterms:title;
+   # fall back to the dataset IRI so they still show up.
+   OPTIONAL { ?dataset dcterms:title ?t }
+   BIND(COALESCE(?t, STR(?dataset)) AS ?title)
    {
      SELECT ?dataset (COUNT(?measurement) AS ?n) WHERE {
        ?dataset a dcat:Dataset ;
@@ -512,8 +530,11 @@ RDI_HEALTH_QUERIES = {
  # Publications where every single quality measurement is 0.0 -
  # typically broken or unreachable data.
  SELECT ?dataset ?title ?total WHERE {
-   ?dataset a dcat:Dataset ;
-            dcterms:title ?title .
+   ?dataset a dcat:Dataset .
+   # Datasets whose title could not be resolved carry no dcterms:title;
+   # fall back to the dataset IRI so they still show up.
+   OPTIONAL { ?dataset dcterms:title ?t }
+   BIND(COALESCE(?t, STR(?dataset)) AS ?title)
    {
      SELECT ?dataset (COUNT(?m) AS ?total) WHERE {
        ?dataset a dcat:Dataset ;
@@ -540,10 +561,10 @@ RDI_HEALTH_QUERIES = {
   PREFIX dcterms: <http://purl.org/dc/terms/>
   PREFIX dqv: <http://www.w3.org/ns/dqv#>
 
-  # Publications without a usable title: the title is missing or still
-  # the "N/A" placeholder - the DOI was not found in any metadata
-  # source (DataCite, Crossref, OpenAlex) and the landing page offered
-  # no title either.
+  # Publications without a usable title: the DOI was not found in any
+  # metadata source (DataCite, Crossref, OpenAlex) and the landing page
+  # offered no title either. Current data simply omits dcterms:title;
+  # the "N/A" check only matches data written before the migration.
   SELECT ?dataset ?title (COUNT(?m) AS ?measurements) WHERE {
     ?dataset a dcat:Dataset .
     ?m a dqv:QualityMeasurement ;

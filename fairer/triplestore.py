@@ -8,7 +8,7 @@ used across the app are mapped to named graphs inside that single store:
 OxyGraph endpoints (default port 7878):
     POST /query    SPARQL query   (SPARQL 1.1 Protocol)
     POST /update   SPARQL update  (SPARQL 1.1 Protocol)
-    POST|DELETE /store?graph=...  SPARQL 1.1 Graph Store Protocol
+    GET|PUT|POST|DELETE /store?graph=...  SPARQL 1.1 Graph Store Protocol
 """
 
 import os
@@ -101,6 +101,33 @@ def sparql_query(dataset: str, query: str, timeout: int = 30) -> dict:
 def upload_graph(dataset: str, data, content_type: str = "text/turtle", timeout: int = 30) -> None:
     """Upload RDF data into a logical dataset (its named graph)."""
     requests.post(
+        f"{OXIGRAPH_URL}/store",
+        params={"graph": graph_iri(dataset)},
+        data=data,
+        headers={"Content-Type": content_type},
+        timeout=timeout,
+    ).raise_for_status()
+
+
+def download_graph(dataset: str, accept: str = "application/n-triples", timeout: int = 300) -> bytes | None:
+    """Export a logical dataset's named graph (Graph Store GET).
+
+    Returns the serialized bytes, or None when the graph does not exist."""
+    response = requests.get(
+        f"{OXIGRAPH_URL}/store",
+        params={"graph": graph_iri(dataset)},
+        headers={"Accept": accept},
+        timeout=timeout,
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return response.content
+
+
+def replace_graph(dataset: str, data, content_type: str = "application/n-triples", timeout: int = 300) -> None:
+    """Replace a logical dataset's named graph with `data` (Graph Store PUT)."""
+    requests.put(
         f"{OXIGRAPH_URL}/store",
         params={"graph": graph_iri(dataset)},
         data=data,

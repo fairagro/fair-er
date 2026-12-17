@@ -183,7 +183,7 @@ Key dataset structure (EXACT — based on actual RDF):
 
 RDF graph pattern (follow this exactly):
   <https://doi.org/10.20387/example>  a dcat:Dataset
-      dcterms:title "..."@en            # @en; omitted entirely when the title is unknown
+      dcterms:title "..."@de            # language tag only if known, else plain; omitted when unknown
       dcterms:issued "2020"^^xsd:gYear   # gYear / gYearMonth / date, depending on the source
       dcterms:publisher <https://fairagro.net/agent/some-organisation>
       dcat:distribution <https://fairagro.net/access/10.20387%2Fexample>
@@ -191,7 +191,7 @@ RDF graph pattern (follow this exactly):
 
   # the publisher is a foaf:Agent node, one per distinct publisher name:
   <https://fairagro.net/agent/some-organisation>  a foaf:Agent
-      foaf:name "Some Organisation"@en
+      foaf:name "Some Organisation"
 
   # one dqv:QualityMetadata container per evaluation run:
   <https://fairagro.net/quality/10.20387%2Fexample/20261211T100000Z>  a dqv:QualityMetadata
@@ -211,7 +211,7 @@ RDF graph pattern (follow this exactly):
       prov:wasGeneratedBy <https://fairagro.net/activity/10.20387%2Fexample/20261211T100000Z>
 
 - dqv:value is xsd:float, AVG(?value) works directly
-- dcterms:title is @en and is simply absent for the few datasets whose title could not be resolved
+- dcterms:title carries a language tag (@en, @de, ...) only when the metadata source states the language, otherwise it is a plain literal; it is simply absent for the few datasets whose title could not be resolved, so always use OPTIONAL { ?dataset dcterms:title ?title } and never compare titles with = (use CONTAINS(LCASE(STR(?title)), ...))
 - dcterms:publisher is a foaf:Agent node (foaf:name carries the display string), one per distinct publisher
 - fairagro:rawResult is the native service output (Champion: "pass"/"fail"/"indeterminate"; FC: 0/1/2; FUJI: the raw ratio)
 - Service URIs: fairagro:FAIRChampion, fairagro:FUJIAutomatedFAIRDataAssessmentTool, fairagro:FAIRChecker
