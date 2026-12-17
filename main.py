@@ -26,21 +26,26 @@ def _static(html: str) -> str:
     return html.replace("/app/static/", _STATIC_PREFIX + "/app/static/")
 
 
-# Define pages
-pages = [
-    st.Page("pages/fair_evaluation.py", title="FAIR-ER", icon="📊", default=True),
-]
+# Define pages, grouped by what the visitor wants to do. The app's main
+# purpose - the FAIRness of the FAIRagro RDIs - comes first; the RDI
+# Overview is the landing page.
+advanced = [st.Page("pages/sparql_explorer.py", title="SPARQL Explorer", icon="🔍")]
 if not config.demo:
-    pages += [
-        st.Page("pages/ai_chat.py", title="AI Analysis", icon="🤖"),
-    ]
-pages += [
-    st.Page("pages/sparql_explorer.py", title="SPARQL Explorer", icon="🔍"),
-    st.Page("pages/rdi_evaluation.py", title="RDI Evaluation", icon="📈"),
-    st.Page("pages/service_status.py", title="Service Status", icon="🩺"),
-    # st.Page("pages/resource_uploader.py", title="Resource Uploader", icon="📁"),
-    st.Page("pages/about.py", title="About", icon="ℹ️"),
-]
+    advanced.append(st.Page("pages/ai_chat.py", title="AI Analysis", icon="🤖"))
+
+pages = {
+    "Analysis": [
+        st.Page("pages/rdi_overview.py", title="RDI Overview", icon="🏠", default=True),
+        st.Page("pages/rdi_evaluation.py", title="RDI Details", icon="📈"),
+        st.Page("pages/fair_evaluation.py", title="Evaluate a Dataset", icon="📊"),
+    ],
+    "Advanced": advanced,
+    "Info": [
+        st.Page("pages/service_status.py", title="Service Status", icon="🩺"),
+        # st.Page("pages/resource_uploader.py", title="Resource Uploader", icon="📁"),
+        st.Page("pages/about.py", title="About", icon="ℹ️"),
+    ],
+}
 
 # Configure navigation
 pg = st.navigation(pages)
@@ -87,6 +92,12 @@ a[data-testid="stSidebarNavLink"] > span {
 }
 a[data-testid="stSidebarNavLink"]:hover {
   background-color: rgba(255, 255, 255, 0.22) !important;
+}
+/* Section headers of the grouped navigation (Analysis / Advanced / Info). */
+[data-testid="stNavSectionHeader"], [data-testid="stNavSectionHeader"] * {
+  color: #dff3d8 !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 a[data-testid="stSidebarNavLink"] svg {
   color: #ffffff !important;

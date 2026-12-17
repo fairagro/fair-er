@@ -6,12 +6,13 @@ from fairer import config
 from fairer import rdi_insights
 from fairer import rdi_scores
 from fairer.rdi_scores import RDI_DATASETS, DIMENSIONS, get_rdi_scores
+from fairer.score_colors import SCORE_GREEN, SCORE_RED, SCORE_YELLOW, SERVICE_COLORS, score_color_hex
 
-st.title("RDI Evaluation")
+st.title("RDI Details")
 st.markdown(
-    "Average FAIR scores of the research data infrastructures (RDIs) stored in the "
-    "triplestore. Pick a dataset to see its scores per FAIR dimension, the individual "
-    "metrics, the FAIR-principle grouping, and how the three evaluation services agree."
+    "The FAIR scores of one research data infrastructure (RDI) in detail: per FAIR "
+    "dimension, per individual metric, grouped by FAIR principle, and how the three "
+    "evaluation services agree. For all RDIs side by side, see the RDI Overview."
 )
 
 # Maintenance tool for the person who manages the triplestore: it skips the
@@ -89,29 +90,11 @@ metric_rows = rdi_insights.metric_table(dataset, force=force)
 principle_rows = rdi_insights.principle_table(dataset, force=force)
 agreement_rows = rdi_insights.service_agreement(dataset, force=force)
 
-tab_overview, tab_metrics, tab_principles, tab_agreement, tab_compare = st.tabs(
-    ["Overview", "Metrics", "Principles", "Service Agreement", "RDI Comparison"]
+tab_overview, tab_metrics, tab_principles, tab_agreement = st.tabs(
+    ["Overview", "Metrics", "Principles", "Service Agreement"]
 )
 
-# App-wide color concept: score values use traffic-light colors (FAIRagro
-# green = 1.0 / pass, yellow = partial, red = 0.0 / fail); services get
-# distinct colors that are not traffic-light colors; dimensions are
-# deliberately uncolored (neutral gray structure).
-SCORE_GREEN = "#6ABF5C"
-SCORE_YELLOW = "#f5d547"
-SCORE_RED = "#e45756"
-# Blue and purple read too alike at small sizes, so Champion is brown.
-SERVICE_COLORS = {"FAIR-Checker": "#4c78a8", "Champion": "#9c6612", "FUJI": "#17becf"}
-
-
-def _score_color_hex(value: float) -> str:
-    """Traffic-light color for a 0-1 score: green = pass, red = fail."""
-    v = 0.0 if pd.isna(value) else min(max(float(value), 0.0), 1.0)
-    if v >= 0.999:
-        return SCORE_GREEN
-    if v <= 0.001:
-        return SCORE_RED
-    return SCORE_YELLOW
+_score_color_hex = score_color_hex
 
 
 def _score_color(value: float) -> str:
@@ -143,8 +126,8 @@ with tab_overview:
 
     st.subheader(f"{dataset_name} - Scores Chart")
     st.caption(
-        "Average score of all publications in this dataset – overall and per FAIR "
-        "dimension (0–1)."
+        f"Average score of all {info['dataset_count']:,} publications in this dataset – "
+        "overall and per FAIR dimension (0–1)."
     )
     fig = go.Figure(
         go.Bar(
@@ -170,6 +153,7 @@ with tab_overview:
     source = "previously computed" if info["status"] == "cache" else "just computed"
 
     st.caption(
+        f"{info['dataset_count']:,} publications · "
         f"{info['measurement_count']:,} measurements over "
         f"{info['triples']:,} triples · {source} · as of {info['computed_at']}"
     )
@@ -335,60 +319,3 @@ with tab_agreement:
     for col in ["mean_FAIR-Checker", "mean_Champion", "mean_FUJI", "spread", "exact_agreement", "correlation"]:
         display[col] = display[col].map(lambda v: "–" if pd.isna(v) else f"{v:.2f}")
     st.table(display.reset_index(drop=True))
-
-with tab_compare:
-    st.subheader("All RDIs compared")
-    st.caption(
-        "Average scores of all datasets with data – a heatmap per FAIR dimension and "
-        "an overall ranking."
-    )
-    rows = []
-    for rdi, rinfo in scores_by_rdi.items():
-        if rinfo["status"] == "no_data":
-            continue
-        rows.append(
-            {
-                "RDI": rdi,
-                "Overall": rinfo["all_tests_average"],
-                **{d.capitalize(): rinfo["dimension_scores"][d] for d in DIMENSIONS},
-            }
-        )
-    compare = pd.DataFrame(rows).set_index("RDI")
-    if compare.empty:
-        st.info("No data available yet.")
-    else:
-        fig = go.Figure(
-            go.Heatmap(
-                z=compare.values,
-                x=list(compare.columns),
-                y=compare.index,
-                colorscale=[[0, SCORE_RED], [0.5, SCORE_YELLOW], [1, SCORE_GREEN]],
-                zmin=0,
-                zmax=1,
-                text=compare.round(2).values.astype(str),
-                texttemplate="%{text}",
-                hovertemplate="<b>%{y}</b><br>%{x}: %{z:.2f}<extra></extra>",
-            )
-        )
-        fig.update_layout(height=max(220, 60 * len(compare) + 120), yaxis_title=None)
-        st.plotly_chart(fig, use_container_width=True)
-
-        ranking = compare["Overall"].sort_values(ascending=False)
-        fig = go.Figure(
-            go.Bar(
-                x=ranking.values,
-                y=ranking.index,
-                orientation="h",
-                marker={"color": [_score_color_hex(v) for v in ranking.values]},
-                text=ranking.round(2).astype(str),
-                textposition="outside",
-            )
-        )
-        fig.update_layout(
-            xaxis_title="Overall (all tests)",
-            yaxis_title=None,
-            xaxis={"range": [0, 1.1]},
-            height=max(220, 50 * len(ranking) + 120),
-            showlegend=False,
-        )
-        st.plotly_chart(fig, use_container_width=True)

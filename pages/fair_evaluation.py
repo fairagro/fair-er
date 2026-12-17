@@ -434,8 +434,8 @@ for _key in ("include_fuji", "include_champion", "include_fc"):
         st.session_state[_key] = True
 
 # ── Header ─────────────────────────────────────────────────────────────────────
-st.title("FAIR-ER")
-st.caption("The FAIR Evaluation Repository")
+st.title("Evaluate a Dataset")
+st.caption("FAIR-ER – The FAIR Evaluation Repository")
 st.markdown(
     "Evaluate the FAIRness of one or more publications: enter their DOIs, pick the "
     "evaluation services you want to run, and generate the evaluation. The results "

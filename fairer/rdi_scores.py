@@ -70,6 +70,20 @@ SELECT ?dim (AVG(?v) AS ?avg) (COUNT(?v) AS ?n) WHERE {{
 }} GROUP BY ?dim"""
 
 
+# Publications (DOIs) in a dataset that have at least one evaluation run.
+_DATASET_COUNT_QUERY = """PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX dqv: <http://www.w3.org/ns/dqv#>
+SELECT (COUNT(DISTINCT ?d) AS ?c) WHERE {
+  ?d a dcat:Dataset ;
+     dqv:hasQualityMetadata ?qm .
+}"""
+
+
+def _count_datasets(dataset: str) -> int:
+    binding = ts.sparql_query(dataset, _DATASET_COUNT_QUERY)["results"]["bindings"][0]
+    return int(binding["c"]["value"])
+
+
 def _count_graph(dataset: str) -> int:
     binding = ts.sparql_query(
         dataset, "SELECT (COUNT(*) AS ?c) WHERE { ?s ?p ?o }"
@@ -102,6 +116,7 @@ def score_dataset(dataset: str) -> dict:
         "dimension_scores": dim_scores,
         "all_tests_average": weighted_sum / total if total else 0.0,
         "measurement_count": total,
+        "dataset_count": _count_datasets(dataset),
     }
 
 
@@ -142,6 +157,7 @@ def get_rdi_scores(force: bool = False) -> dict:
             not force
             and entry is not None
             and entry.get("triples") == triples
+            and "dataset_count" in entry  # entries cached before the count existed
             and cache.get("metrics_triples") == metrics_triples
         )
         if fresh:
