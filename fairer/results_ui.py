@@ -6,18 +6,20 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER
 from fairer.overview_builder import TOOL_ORDER
+from fairer.score_colors import SERVICE_COLORS
 from fairer.recommendations import PRINCIPLE_ORDER
 
 DIMENSIONS = ["Findability", "Accessibility", "Interoperability", "Reusability"]
 STATUS_ORDER = {"fail": 0, "partial": 1, "pass": 2}
 STATUS_ICON = {"pass": "✅", "partial": "🟡", "fail": "❌"}
-TOOL_LABEL = {"Champion": "Champion", "F-UJI": "FUJI", "FC": "FC"}
+TOOL_LABEL = {"Champion": FAIR_CHAMPION, "F-UJI": F_UJI, "FC": FAIR_CHECKER}
 LEVEL_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 # Service colors: distinct hues that are not traffic-light colors (score
 # values are always shown as red/yellow/green elsewhere in the app); blue
 # and purple read too alike at small sizes, so Champion is brown.
-_CHART_COLORS = {"Champion": "#9c6612", "FUJI": "#17becf", "FC": "#4c78a8"}
+_CHART_COLORS = SERVICE_COLORS
 
 
 def render_results(overview: dict, scores: dict, doi: str) -> None:
@@ -43,42 +45,40 @@ def _summary_cards(overview: dict) -> None:
     # score but does not count as passed).
     present = [t for t in TOOL_ORDER if t in tools]
     st.caption(
-        "Score = average test result from 0 (failed) to 1 (passed); a partly met test "
-        "counts as 0.5. Below each score: how many tests were passed, partly met or failed."
+        "Score = average test result from 0 (failed) to 1 (passed). "
+        "Below each score: ✅ passed · 🟡 partly met (counts as 0.5) · ❌ failed tests."
     )
-    cols = st.columns([1.3] + [1.0] * len(present))
-    with cols[0]:
-        with st.container(border=True):
-            overall = mean(tools[t]["overall"] for t in present)
-            counts = {s: sum(tools[t]["counts"][s] for t in present) for s in ("pass", "partial", "fail")}
-            st.metric(
-                "Overall", f"{overall:.2f}",
-                help="Mean of the service scores – each service counts equally, "
-                     "regardless of how many tests it runs.",
-            )
-            st.progress(overall)
-            st.caption(_count_line(counts))
-    for col, tool in zip(cols[1:], present):
-        with col:
-            with st.container(border=True):
-                t = tools[tool]
-                st.metric(
-                    TOOL_LABEL[tool], f"{t['overall']:.2f}",
-                    help=f"Average result of the {sum(t['counts'].values())} {TOOL_LABEL[tool]} tests.",
-                )
-                st.progress(t["overall"])
-                st.caption(_count_line(t["counts"]))
+    # 2 x 2 grid: wide enough for the full service names and the test counts
+    # on one line (four narrow columns truncated "Champion" to "Cham…").
+    cards = [("Overall", None)] + [(TOOL_LABEL[t], t) for t in present]
+    for row_start in range(0, len(cards), 2):
+        cols = st.columns(2)
+        for col, (label, tool) in zip(cols, cards[row_start:row_start + 2]):
+            with col, st.container(border=True):
+                if tool is None:
+                    score = mean(tools[t]["overall"] for t in present)
+                    counts = {s: sum(tools[t]["counts"][s] for t in present)
+                              for s in ("pass", "partial", "fail")}
+                    help_text = ("Mean of the service scores – each service counts "
+                                 "equally, regardless of how many tests it runs.")
+                else:
+                    score = tools[tool]["overall"]
+                    counts = tools[tool]["counts"]
+                    help_text = f"Average result of the {sum(counts.values())} {label} tests."
+                st.metric(label, f"{score:.2f}", help=help_text)
+                st.progress(score)
+                st.caption(_count_line(counts))
 
 
 def _count_line(counts: dict) -> str:
     total = sum(counts.values())
-    return (f"{counts['pass']} passed · {counts['partial']} partly · "
-            f"{counts['fail']} failed of {total} tests")
+    return (f"✅ {counts['pass']} · 🟡 {counts['partial']} · ❌ {counts['fail']}"
+            f"  —  {total} tests")
 
 
 def _dimension_chart(scores: dict) -> go.Figure:
     fig = go.Figure()
-    for key, name in (("champion", "Champion"), ("fuji", "FUJI"), ("fc", "FC")):
+    for key, name in (("champion", FAIR_CHAMPION), ("fuji", F_UJI), ("fc", FAIR_CHECKER)):
         dims = scores.get(key, {})
         if not dims:
             continue

@@ -116,7 +116,7 @@ def _fc_entries():
 
 SERVICE_META = {
     "champion": {
-        "name": "FAIR Champion (Gen3 core tests)",
+        "name": "FAIR Champion",
         "intro": (
             "[FAIR Champion](https://tools.ostrails.eu/champion/) is the benchmark assessment platform "
             "of the [OStrails](https://ostrails.github.io/) ecosystem, driven by the FAIRsharing and "
@@ -129,7 +129,7 @@ SERVICE_META = {
         ),
     },
     "fuji": {
-        "name": "F-UJI Automated FAIR Data Assessment Tool",
+        "name": "F-UJI",
         "intro": (
             "[F-UJI](https://www.f-uji.net/) is a web service designed to programmatically assess the "
             "FAIRness of research data objects at the dataset level. "
@@ -142,7 +142,7 @@ SERVICE_META = {
         ),
     },
     "fc": {
-        "name": "FAIR Checker (FC)",
+        "name": "FAIR-Checker",
         "intro": (
             "[FAIR-Checker](https://fair-checker.france-bioinformatique.fr/) is a web tool and API for "
             "assessing how FAIR digital resources are, and for helping data providers improve the quality "

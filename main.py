@@ -37,7 +37,7 @@ pages = {
     "Analysis": [
         st.Page("pages/rdi_overview.py", title="RDI Overview", icon="🏠", default=True),
         st.Page("pages/rdi_evaluation.py", title="RDI Details", icon="📈"),
-        st.Page("pages/fair_evaluation.py", title="Evaluate a Dataset", icon="📊"),
+        st.Page("pages/fair_evaluation.py", title="Evaluate a Publication", icon="📊"),
     ],
     "Advanced": advanced,
     "Info": [

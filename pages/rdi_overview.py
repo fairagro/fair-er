@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from fairer.rdi_scores import DIMENSIONS, get_rdi_scores
+from fairer.rdi_scores import DIMENSIONS, get_rdi_scores, rdi_short_name
 from fairer.score_colors import SCORE_GREEN, SCORE_RED, SCORE_YELLOW, score_color_hex
 
 st.title("RDI Overview")
@@ -105,7 +105,8 @@ cols = st.columns(min(len(compare), 3))
 for i, rdi in enumerate(compare.index):
     n = int(compare.loc[rdi, "Publications"])
     cols[i % len(cols)].button(
-        f"{rdi}  ·  {n:,} publications",
+        f"{rdi_short_name(rdi)}  ·  {n:,} publications",
+        help=rdi,
         key=f"overview_open_{rdi}",
         on_click=_open_details,
         args=(rdi,),

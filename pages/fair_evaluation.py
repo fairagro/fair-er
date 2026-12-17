@@ -35,10 +35,6 @@ DOIS_PER_SESSION_LIMIT = 100
 MAX_PARALLEL_EVALUATIONS = 2
 evaluation_slots = threading.BoundedSemaphore(MAX_PARALLEL_EVALUATIONS)
 
-# DOI pre-filled into the input when the stored-results mode is activated
-# (first stored example; the Try buttons switch between all of them).
-OFFLINE_EXAMPLE_DOI = next(iter(EXAMPLE_DOIS.values()))
-
 DQV = Namespace("http://www.w3.org/ns/dqv#")
 
 # Download label -> (rdflib serialization format, file extension)
@@ -67,7 +63,8 @@ SCORE_RED = "#e45756"
 # Blue and purple read too alike at small node sizes, so Champion is brown —
 # all three service hues are far apart from each other and from the
 # traffic-light colors.
-SERVICE_COLORS = {"FAIR-Checker": "#4c78a8", "Champion": "#9c6612", "FUJI": "#17becf"}
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER, STORE_NAME  # noqa: E402
+from fairer.score_colors import SERVICE_COLORS  # noqa: E402
 _NEUTRAL = "#555867"
 # Extra space inserted between the service blocks of a dimension row.
 _SERVICE_GAP = 0.6
@@ -109,9 +106,9 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
 
     SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
     service_names = {
-        str(FAIRAGRO["FAIRChecker"]): "FAIR-Checker",
-        str(FAIRAGRO["FAIRChampion"]): "Champion",
-        str(FAIRAGRO["FUJIAutomatedFAIRDataAssessmentTool"]): "FUJI",
+        str(FAIRAGRO["FAIRChecker"]): FAIR_CHECKER,
+        str(FAIRAGRO["FAIRChampion"]): FAIR_CHAMPION,
+        str(FAIRAGRO["FUJIAutomatedFAIRDataAssessmentTool"]): F_UJI,
     }
 
     # Metric IRI -> (dimension, short label, definition), from the static
@@ -372,20 +369,20 @@ def _service_failure_message(label: str, exc: Exception,
     """
     if isinstance(exc, ConnectTimeout):
         message = (f"{label} did not respond in time (timeout) – the service may be "
-                   "overloaded or down. Please try again later or use the stored "
-                   "example results above.")
+                   "overloaded or down. Please try again later or look at one of the stored "
+                   "examples (See an example).")
     else:
         text = str(exc)
         lowered = text.lower()
         if "unreachable" in lowered or "timeout" in lowered:
             message = (f"{label} is not reachable – the service appears to be down. "
-                       "Please try again later or use the stored example results above.")
+                       "Please try again later or look at one of the stored examples (See an example).")
         else:
             match = re.search(r"status code (\d{3})|status (\d{3})|(\d{3}) (?:Client|Server) Error", text)
             if match:
                 message = (f"{label} answered with HTTP {match.group(1) or match.group(2) or match.group(3)} "
                            "– the service is not working as expected. Please try again later "
-                           "or use the stored example results above.")
+                           "or look at one of the stored examples (See an example).")
             else:
                 message = text if text.startswith(label) else f"{label} evaluation failed: {text}"
     if fresh_status:
@@ -443,7 +440,7 @@ for _key in ("include_fuji", "include_champion", "include_fc"):
         st.session_state[_key] = True
 
 # ── Header ─────────────────────────────────────────────────────────────────────
-st.title("Evaluate a Dataset")
+st.title("Evaluate a Publication")
 st.caption("FAIR-ER – The FAIR Evaluation Repository")
 st.markdown(
     "Evaluate the FAIRness of one or more publications: enter their DOIs, pick the "
@@ -523,7 +520,7 @@ if rdf_graph is not None:
             "One row per FAIR dimension, one dot per measured metric — "
             "green: pass (1.0), yellow: partial, red: fail (0.0) — with a "
             "tick to the service that measured it (blue: FAIR-Checker, "
-            "brown: FAIR Champion, teal: FUJI), all services in one picture. Scroll "
+            "brown: FAIR Champion, teal: F-UJI), all services in one picture. Scroll "
             "to zoom, drag to pan, hover for details."
         )
         # Primary = active (same chip pattern as the other pages); dark text
@@ -601,7 +598,10 @@ div[data-testid="stButton"] button[kind="primary"] {
 
 # ── Evaluation ─────────────────────────────────────────────────────────────────
 def run_evaluation(dois, development_mode, include_champion, include_fuji, include_fc):
-    """Evaluate DOIs sequentially; the three services run in parallel per DOI."""
+    """Evaluate DOIs sequentially; the three services run in parallel per DOI.
+
+    development_mode: use the stored example results instead of the services.
+    """
     status_box = st.empty()
     log_box = st.empty()
     progress = st.progress(0)
@@ -631,8 +631,7 @@ def run_evaluation(dois, development_mode, include_champion, include_fuji, inclu
             )
             if example_graph is None:
                 _note("error", 
-                    f"No stored results for {current_doi} – please pick one of "
-                    "the three example DOIs above (Try buttons)."
+                    f"No stored results for {current_doi}."
                 )
                 progress.progress(int(idx / total * 100))
                 continue
@@ -683,7 +682,7 @@ def run_evaluation(dois, development_mode, include_champion, include_fuji, inclu
 
                 # All three tasks share the same error contract:
                 # success → return value, failure → raise RuntimeError or ConnectTimeout
-                for key, label in [("champion", "FAIR Champion"), ("fuji", "FUJI"), ("fc", "FC")]:
+                for key, label in [("champion", FAIR_CHAMPION), ("fuji", F_UJI), ("fc", FAIR_CHECKER)]:
                     if key not in futures:
                         continue
                     try:
@@ -740,68 +739,32 @@ with st.expander(
     "New evaluation" if _has_results else "Evaluate publications",
     expanded=not _has_results,
 ):
-    # Stored-results toggle: show the stored example evaluations instead of
-    # calling the services. Useful when a service is down or slow – or simply
-    # to have a quick look at the visualizations without waiting for a live
-    # evaluation.
-    development_mode = st.checkbox(
-        "Use stored example results",
-        value=False,
-        help="Shows the stored evaluations of the three example publications "
-             "instead of calling the external services. Useful when a service is "
-             "down or slow – or simply to have a quick look at the visualizations "
-             "without waiting for a live evaluation. The DOI input is locked while "
-             "this is active, because stored results exist only for the three "
-             "example DOIs – the Try buttons above the input pick one of them.",
-    )
-    if development_mode:
-        if not st.session_state.get("dev_mode_prev_on"):
-            # Just switched on: the cached examples contain all three services,
-            # so select all of them once; the user can still toggle individual
-            # services off afterwards (the checkboxes then pick what is shown).
-            for _k in ("include_fuji", "include_champion", "include_fc"):
-                st.session_state[_k] = True
-            # Replace the DOI input with the first cached example DOI.
-            st.session_state["doi_input"] = OFFLINE_EXAMPLE_DOI
-    st.session_state["dev_mode_prev_on"] = development_mode
-    # Note: the health-check result is applied to the selection only when a check
-    # runs on the Service Status page. It is not re-applied on every rerun, so a
-    # manual (de)selection by the user survives subsequent interactions.
-
-    # Input field for DOI(s): one per line (also supports a single DOI).
-    # EXAMPLE_DOIS (label -> DOI, see example_results.py) doubles as the set of
-    # stored examples: in stored-results mode the Try buttons switch between
-    # them while the text input stays locked.
-    st.markdown(
-        "Enter one or more DOIs, one per line – or pick a known example:"
-        if not development_mode
-        else (
-            "Using stored results: the input is locked – use the Try buttons "
-            f"above to pick one of the three stored examples and evaluate it immediately (pre-filled: {OFFLINE_EXAMPLE_DOI})."
-        )
+    # Two separate ways in: the stored examples show results instantly (no
+    # service traffic, nothing to configure); own DOIs are always evaluated
+    # live by the selected services.
+    st.markdown("##### See an example")
+    st.caption(
+        "Stored evaluations of three publications by all three services – shown "
+        "instantly, without calling the services."
     )
     _example_cols = st.columns(len(EXAMPLE_DOIS))
     for _col, (_label, _doi) in zip(_example_cols, EXAMPLE_DOIS.items()):
-        if _col.button(f"Try: {_label}", key=f"try_example_{_label}"):
-            st.session_state["doi_input"] = _doi
-            # In stored-results mode the click evaluates the example right away
-            # (consumed by the trigger block below).
-            if development_mode:
-                st.session_state["try_eval_doi"] = _doi
+        if _col.button(_label, key=f"example_{_label}", use_container_width=True):
+            clear_results()
+            st.session_state["evaluation_attempted"] = True
+            _just_evaluated = True
+            # Stored example: no service traffic, so no slot and no DOI budget
+            run_evaluation([_doi], True, True, True, True)
+
+    st.divider()
+    st.markdown("##### Evaluate your own DOIs")
     data_dois_text = st.text_area(
-        "DOI(s)",
+        "DOI(s), one per line",
         key="doi_input",
         placeholder="10.4228/d7y2-tw27\n10.5447/ipk/2020/31",
         height=120,
-        disabled=development_mode,
     )
     data_dois = [normalize_doi_input(line) for line in data_dois_text.splitlines() if line.strip()]
-
-    # Defensive: in stored-results mode the input is locked and pre-filled, so
-    # this should not trigger – but keep a sane default anyway.
-    if development_mode and not data_dois:
-        st.warning(f"Using the example DOI {OFFLINE_EXAMPLE_DOI} with the stored results.")
-        data_dois = [OFFLINE_EXAMPLE_DOI]
 
     # One-line hint when the last check in this session found problems (display
     # only – no probing; the full check lives on the Service Status page).
@@ -820,69 +783,38 @@ with st.expander(
     # Checkboxes to select the evaluation services
     st.caption("Select the evaluation services to run for every DOI:")
     include_champion = st.checkbox(
-        "FAIR Champion (Gen3 core tests)",
+        FAIR_CHAMPION,
         key="include_champion",
         help=(
             "FAIR Champion is the successor of the deprecated FAIR Evaluation Services (FES). "
-            "It runs the core OSTrails tests with the Generation 3 FAIR metrics against a "
-            "dataset's metadata to check compliance with the FAIR principles."
+            "It runs the core OSTrails tests (Gen3 FAIR metrics) against a "
+            "publication's metadata to check compliance with the FAIR principles."
         ),
     )
     include_fuji = st.checkbox(
-        "F-UJI Automated FAIR Data Assessment Tool",
+        F_UJI,
         key="include_fuji",
         help=(
-            "F-UJI ('UJI' means 'test' in Malay) is a web service that programmatically "
-            "assesses the FAIRness of a dataset based on the FAIRsFAIR Data Object "
+            "F-UJI, the Automated FAIR Data Assessment Tool ('UJI' means 'test' in Malay), "
+            "programmatically assesses the FAIRness of a publication based on the FAIRsFAIR Data Object "
             "Assessment Metrics."
         ),
     )
     include_fc = st.checkbox(
-        "FAIR Checker (FC)",
+        FAIR_CHECKER,
         key="include_fc",
         help=(
-            "FAIR Checker inspects a dataset's metadata for FAIR-relevant signals "
+            "FAIR-Checker inspects a publication's metadata for FAIR-relevant signals "
             "(identifiers, licenses, vocabularies, provenance, etc.) and reports a "
             "score per FAIR principle."
         ),
     )
 
-    # Stored results: a Try-button click evaluates that example right away –
-    # no extra "Generate" click needed. The flag is always consumed here, so a
-    # stale click cannot fire on a later rerun.
-    if st.session_state.get("try_eval_doi") is not None:
-        _try_doi = st.session_state.pop("try_eval_doi")
-        if development_mode:
-            if st.session_state["doi_budget"] < 1:
-                st.error(
-                    f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
-                    "Please open a new tab or session."
-                )
-            elif not (include_champion or include_fuji or include_fc):
-                st.warning("Please select at least one evaluation service.")
-            else:
-                st.session_state["doi_budget"] -= 1
-                clear_results()
-                st.session_state["evaluation_attempted"] = True
-                # Cached example: no service traffic, no slot needed
-                _just_evaluated = True
-                run_evaluation([_try_doi], development_mode, include_champion, include_fuji, include_fc)
-
-
-    # Disabled while the stored-results mode is active: the Try buttons above
-    # trigger the evaluation directly there. The stored-results branch inside
-    # the handler below stays as a defensive path.
-    if development_mode:
-        st.caption(
-            "In stored-results mode the **Try** buttons above run the evaluation "
-            "directly."
-        )
-    else:
-        st.caption(
-            "Then click **Generate FAIR Evaluation** to run the selected services "
-            "for all entered DOIs."
-        )
-    if st.button("Generate FAIR Evaluation", disabled=development_mode):
+    st.caption(
+        "**Generate FAIR Evaluation** runs the selected services live for all "
+        "entered DOIs; this can take a minute per DOI."
+    )
+    if st.button("Generate FAIR Evaluation", type="primary"):
         # Always reset on click to avoid showing stale results if the evaluation fails
         clear_results()
         st.session_state["evaluation_attempted"] = True
@@ -898,11 +830,7 @@ with st.expander(
             st.warning("Please select at least one evaluation service.")
         elif dois_to_process:
             st.session_state["doi_budget"] -= len(dois_to_process)
-            if development_mode:
-                # Cached example: no service traffic, no slot needed
-                _just_evaluated = True
-                run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
-            elif not evaluation_slots.acquire(blocking=False):
+            if not evaluation_slots.acquire(blocking=False):
                 st.warning(
                     f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
                     "Please try again in a few seconds."
@@ -910,7 +838,7 @@ with st.expander(
             else:
                 try:
                     _just_evaluated = True
-                    run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
+                    run_evaluation(dois_to_process, False, include_champion, include_fuji, include_fc)
                 finally:
                     evaluation_slots.release()
         else:
@@ -921,12 +849,12 @@ with st.expander(
 if _just_evaluated and st.session_state["dqv_by_doi"]:
     st.rerun()
 
-# --- Upload to OxyGraph (demo dataset) ---
+# --- Upload to Oxigraph (demo graph) ---
 # Disabled unless UPLOAD_PASSWORD is set in the environment (secure by default).
 # Never shown in public demo mode.
 if st.session_state["dqv_by_doi"] and not config.demo:
     st.markdown("---")
-    st.subheader("Upload to OxyGraph")
+    st.subheader(f"Upload to {STORE_NAME}")
 
     from fairer import triplestore
 
@@ -935,7 +863,7 @@ if st.session_state["dqv_by_doi"] and not config.demo:
 
     upload_allowed = False
     if not UPLOAD_PASSWORD:
-        st.info("Upload to OxyGraph is disabled on this server.")
+        st.info(f"Upload to {STORE_NAME} is disabled on this server.")
     elif st.session_state.get("upload_authed"):
         upload_allowed = True
     else:
@@ -950,7 +878,7 @@ if st.session_state["dqv_by_doi"] and not config.demo:
     if upload_allowed:
         clear_before_upload = st.checkbox("Clear all existing data in demo dataset before uploading", value=True)
 
-        if st.button("⬆ Upload all results to OxyGraph (demo dataset)"):
+        if st.button(f"⬆ Upload all results to {STORE_NAME} (demo graph)"):
             import requests as _requests
 
             clear_ok = True

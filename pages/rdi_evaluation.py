@@ -5,7 +5,8 @@ import plotly.graph_objects as go
 from fairer import config
 from fairer import rdi_insights
 from fairer import rdi_scores
-from fairer.rdi_scores import RDI_DATASETS, DIMENSIONS, get_rdi_scores
+from fairer.rdi_scores import RDI_DATASETS, DIMENSIONS, get_rdi_scores, rdi_short_name
+from fairer.names import SERVICES
 from fairer.score_colors import SCORE_GREEN, SCORE_RED, SCORE_YELLOW, SERVICE_COLORS, score_color_hex
 
 st.title("RDI Details")
@@ -48,40 +49,26 @@ if not available:
 # The selection lives in session state and is updated via on_click, so the
 # check mark is up to date right after a click (same pattern as the
 # SPARQL Explorer dataset picker).
-st.session_state.setdefault("rdi_selected", available[0])
-if st.session_state["rdi_selected"] not in available:
+# "rdi_selected" is also set by the RDI Overview page before it switches
+# here; the picker shows it and keeps it.
+if st.session_state.get("rdi_selected") not in available:
     st.session_state["rdi_selected"] = available[0]
+st.session_state["rdi_pick"] = st.session_state["rdi_selected"]
 
-def _select_rdi(label: str) -> None:
-    st.session_state["rdi_selected"] = label
 
-# Selected chips render as primary buttons (FAIRagro green); dark text
-# keeps them readable.
-st.markdown(
-    """<style>
-div[data-testid="stButton"] button[kind="primary"] {
-  color: #111 !important;
-}
-</style>""",
-    unsafe_allow_html=True,
+def _picked() -> None:
+    # A segmented control can be deselected; keep the previous RDI then.
+    if st.session_state.get("rdi_pick"):
+        st.session_state["rdi_selected"] = st.session_state["rdi_pick"]
+
+
+st.segmented_control(
+    "Research data infrastructure",
+    available,
+    key="rdi_pick",
+    format_func=rdi_short_name,
+    on_change=_picked,
 )
-
-st.caption("RDI dataset:")
-st.caption(
-    "Choose which research data infrastructure to analyse; each one is "
-    "stored as a single named graph in the triplestore."
-)
-with st.container(border=True):
-    for name in available:
-        active = st.session_state["rdi_selected"] == name
-        st.button(
-            ("✓ " if active else "") + name,
-            key=f"rdi_chip_{name}",
-            type="primary" if active else "secondary",
-            on_click=_select_rdi,
-            args=(name,),
-            use_container_width=True,
-        )
 
 dataset_name = st.session_state["rdi_selected"]
 info = scores_by_rdi[dataset_name]
@@ -236,10 +223,10 @@ with tab_metrics:
         st.plotly_chart(fig, use_container_width=True)
 
     st.caption(
-        "An avg. score of 0.000 means no dataset of this RDI passed the test – the service "
-        "scored every dataset 0. Many sub-tests (especially FUJI) are binary (0/1), so "
+        "An avg. score of 0.000 means no publication of this RDI passed the test – the service "
+        "scored every publication 0. Many sub-tests (especially F-UJI) are binary (0/1), so "
         "0.000 rows are normal; the 'Min. avg. score' slider filters them out. "
-        "Pass rate = share of datasets with a score ≥ 0.5."
+        "Pass rate = share of publications with a score ≥ 0.5."
     )
     table = (
         view[["service", "label", "dimension", "mean", "doi_count", "pass_rate"]]
@@ -258,7 +245,7 @@ with tab_principles:
         "(e.g. licenses: R1.1). '–' = the principle is not tested by this service."
     )
     fig = go.Figure()
-    for service in ["FAIR-Checker", "Champion", "FUJI"]:
+    for service in SERVICES:
         values = principle_rows[f"mean_{service}"]
         fig.add_trace(
             go.Bar(
@@ -278,19 +265,22 @@ with tab_principles:
     )
     st.plotly_chart(fig, use_container_width=True)
 
-    display = principle_rows[
-        ["principle", "name", "mean_FAIR-Checker", "mean_Champion", "mean_FUJI", "doi_count"]
-    ].copy()
-    for col in ["mean_FAIR-Checker", "mean_Champion", "mean_FUJI"]:
+    mean_cols = [f"mean_{s}" for s in SERVICES]
+    display = principle_rows[["principle", "name", *mean_cols, "doi_count"]].copy()
+    for col in mean_cols:
         display[col] = display[col].map(lambda v: "–" if pd.isna(v) else f"{v:.2f}")
+    display = display.rename(columns={
+        "principle": "Principle", "name": "Name", "doi_count": "Publications",
+        **{f"mean_{s}": s for s in SERVICES},
+    })
     st.table(display.reset_index(drop=True))
 
 with tab_agreement:
     st.subheader("Service agreement")
     st.caption(
-        "Spread = average of the maximum deviation between the services per dataset. "
-        "Exact = share of datasets where all present services score identically. "
-        "Correlation = mean Spearman correlation per dataset."
+        "Spread = average of the maximum deviation between the services per publication. "
+        "Exact = share of publications where all present services score identically. "
+        "Correlation = mean Spearman correlation per publication."
     )
     fig = go.Figure(
         go.Bar(
@@ -313,9 +303,15 @@ with tab_agreement:
     )
     st.plotly_chart(fig, use_container_width=True)
 
+    mean_cols = [f"mean_{s}" for s in SERVICES]
     display = agreement_rows[
-        ["principle", "name", "mean_FAIR-Checker", "mean_Champion", "mean_FUJI", "spread", "exact_agreement", "correlation"]
+        ["principle", "name", *mean_cols, "spread", "exact_agreement", "correlation"]
     ].copy()
-    for col in ["mean_FAIR-Checker", "mean_Champion", "mean_FUJI", "spread", "exact_agreement", "correlation"]:
+    for col in [*mean_cols, "spread", "exact_agreement", "correlation"]:
         display[col] = display[col].map(lambda v: "–" if pd.isna(v) else f"{v:.2f}")
+    display = display.rename(columns={
+        "principle": "Principle", "name": "Name", "spread": "Spread",
+        "exact_agreement": "Exact", "correlation": "Correlation",
+        **{f"mean_{s}": s for s in SERVICES},
+    })
     st.table(display.reset_index(drop=True))

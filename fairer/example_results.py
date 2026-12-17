@@ -1,8 +1,8 @@
 """Stored example results for the example DOIs.
 
 Each file in ``example_results/`` is a complete DQV evaluation graph
-(FAIR Champion + F-UJI + FC) that the app produced for that DOI. The "Use
-stored example results" mode in ``pages/fair_evaluation.py`` loads them
+(FAIR Champion + F-UJI + FC) that the app produced for that DOI. The "See an
+example" buttons in ``pages/fair_evaluation.py`` load them
 instead of calling the external services, so the examples work without any
 network traffic.
 
@@ -18,7 +18,7 @@ from rdflib.namespace import RDF, PROV
 FAIRAGRO = Namespace("https://fairagro.net/ontology#")
 DQV = Namespace("http://www.w3.org/ns/dqv#")
 
-# label -> DOI (shown on the "Try:" buttons); each DOI has a cached graph.
+# label -> DOI (shown on the "See an example" buttons); each DOI has a cached graph.
 EXAMPLE_DOIS = {
     "BonaRes (ZALF)": "10.4228/d7y2-tw27",
     "OpenAgrar (JKI)": "10.2905/d6ef74c6-ba91-4e37-827e-d0854fbe85dd",

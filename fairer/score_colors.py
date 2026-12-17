@@ -8,11 +8,13 @@ gray structure).
 
 import pandas as pd
 
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER
+
 SCORE_GREEN = "#6ABF5C"
 SCORE_YELLOW = "#f5d547"
 SCORE_RED = "#e45756"
 # Blue and purple read too alike at small sizes, so Champion is brown.
-SERVICE_COLORS = {"FAIR-Checker": "#4c78a8", "Champion": "#9c6612", "FUJI": "#17becf"}
+SERVICE_COLORS = {FAIR_CHECKER: "#4c78a8", FAIR_CHAMPION: "#9c6612", F_UJI: "#17becf"}
 
 
 def score_color_hex(value: float) -> str:

@@ -229,10 +229,10 @@ def fuji_evaluate_to_list(data_doi=None) -> Dict[str, float]:
         response.raise_for_status()
     except ConnectTimeout:
         print(f"Request timed out when trying to connect to {FUJI_URL}")
-        raise RuntimeError("FUJI API is unreachable (timeout).")
+        raise RuntimeError("F-UJI API is unreachable (timeout).")
     except requests.exceptions.RequestException as e:
         print(f"An error occurred: {e}")
-        raise RuntimeError(f"FUJI API request failed: {e}")
+        raise RuntimeError(f"F-UJI API request failed: {e}")
 
     if response.status_code == 200:
         print("Request successful!")
@@ -255,7 +255,7 @@ def fuji_evaluate_to_list(data_doi=None) -> Dict[str, float]:
         return map_json_to_metrics(parsed_response)
     else:
         print(f"Request failed with status code {response.status_code}")
-        raise RuntimeError(f"FUJI API request failed with status {response.status_code}")
+        raise RuntimeError(f"F-UJI API request failed with status {response.status_code}")
 
 def example_fuji_results() -> Any:
     file_path = "output/examples/FUJI_10.20387_bonares-1ttx-ng98.json"

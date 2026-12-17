@@ -48,7 +48,7 @@ def dataset_graphs(dataset: str) -> list[str]:
 # Streamlit UI components
 st.title("SPARQL Explorer")
 st.markdown(
-    "Run SPARQL queries against the FAIR evaluation data in our OxyGraph "
+    "Run SPARQL queries against the FAIR evaluation data in our Oxigraph "
     "triple store. Pick a dataset, start from a template (or write your own "
     "query), and click **Execute Query** to see the results."
 )
@@ -144,10 +144,10 @@ else:
 
 graphs = ", ".join(f"`{g}`" for g in dataset_graphs(dataset))
 if config.demo:
-    st.caption(f"Querying `{selected_dataset}` in OxyGraph (read-only).")
+    st.caption(f"Querying `{selected_dataset}` in Oxigraph (read-only).")
 else:
     st.caption(
-        f"Querying `{selected_dataset}` ({graphs}) in OxyGraph "
+        f"Querying `{selected_dataset}` ({graphs}) in Oxigraph "
         f"via {OXIGRAPH_URL}"
     )
 
@@ -188,7 +188,7 @@ for group_name, names in template_groups:
 
 # Metric filter (FAIR metric catalog only): dimension x service, "All"
 # means no filter for that axis. Any combination is valid, e.g. the
-# Findability metrics of Fair is Fair (FUJI). Clicking a chip activates
+# Findability metrics of F-UJI. Clicking a chip activates
 # the filter as the current template; the check marks are only shown
 # while the filter is the active template (the chosen combination is
 # kept, so re-activating it restores the same axes). The chips are
@@ -222,7 +222,7 @@ if is_fair:
         st.caption(METRICS_FILTER)
         st.caption(
             "List the metrics of a specific dimension and/or service instead "
-            "– e.g. the Findability metrics of Fair is Fair (FUJI)."
+            "– e.g. the Findability metrics of F-UJI."
         )
         st.caption("Dimension:")
         _cols = st.columns(5)

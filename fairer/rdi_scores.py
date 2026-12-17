@@ -30,6 +30,20 @@ RDI_DATASETS = {
     "Open Data Server (DWD)": None,
 }
 
+
+# Short names for buttons and pickers; tables and charts keep the full name.
+_RDI_SHORT_NAMES = {
+    "National Soil & Forest Inventories (Thünen)": "Thünen",
+    "PUBLISSO Repository for Life Sciences (ZB MED)": "PUBLISSO",
+    "BonaRes Knowledge Library (UFZ)": "BonaRes KL",
+    "Open Data Server (DWD)": "DWD",
+}
+
+
+def rdi_short_name(display_name: str) -> str:
+    """Short RDI name: an explicit short form, else the part before " ("."""
+    return _RDI_SHORT_NAMES.get(display_name) or display_name.partition(" (")[0]
+
 DIMENSIONS = ["Findability", "Accessibility", "Interoperability", "Reusability"]
 
 # Average dimension scores over every measurement of a dataset.

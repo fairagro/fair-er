@@ -13,6 +13,7 @@ import pandas as pd
 
 from fairer import rdi_scores
 from fairer import triplestore as ts
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER, SERVICES
 from fairer.rdf_cache import FAIRAGRO, PRINCIPLE_CODE_BY_METRIC, PRINCIPLE_NAMES
 
 CACHE_FILE = pathlib.Path(__file__).parent / ".rdi_insights_cache.pkl"
@@ -20,9 +21,9 @@ CACHE_FILE = pathlib.Path(__file__).parent / ".rdi_insights_cache.pkl"
 # Display names keyed by the (unchanged) service IRIs; unknown services
 # (e.g. legacy rows) fall back to the local name of their IRI.
 SERVICE_NAMES = {
-    str(FAIRAGRO["FAIRChecker"]): "FAIR-Checker",
-    str(FAIRAGRO["FAIRChampion"]): "Champion",
-    str(FAIRAGRO["FUJIAutomatedFAIRDataAssessmentTool"]): "FUJI",
+    str(FAIRAGRO["FAIRChecker"]): FAIR_CHECKER,
+    str(FAIRAGRO["FAIRChampion"]): FAIR_CHAMPION,
+    str(FAIRAGRO["FUJIAutomatedFAIRDataAssessmentTool"]): F_UJI,
 }
 
 # Metric metadata, including the principle code and name: a one-hop
@@ -110,7 +111,9 @@ def get_matrix(dataset: str, force: bool = False) -> tuple[pd.DataFrame, dict]:
     cache = {} if force else _load_cache()
     triples = rdi_scores._count_graph(dataset)
     entry = cache.get(dataset)
-    if entry is not None and entry["triples"] == triples:
+    # The cached matrix carries service display names: a renamed service
+    # invalidates it like a changed triple count.
+    if entry is not None and entry["triples"] == triples and entry.get("services") == SERVICES:
         return entry["matrix"], entry["metric_info"]
 
     rows = ts.sparql_query("FAIR_Metrics", _METRIC_QUERY)["results"]["bindings"]
@@ -132,7 +135,7 @@ def get_matrix(dataset: str, force: bool = False) -> tuple[pd.DataFrame, dict]:
             "principle_name": pname,
         }
     matrix = _matrix(dataset)
-    cache[dataset] = {"triples": triples, "matrix": matrix, "metric_info": metric_info}
+    cache[dataset] = {"triples": triples, "services": SERVICES, "matrix": matrix, "metric_info": metric_info}
     _save_cache(cache)
     return matrix, metric_info
 
@@ -193,7 +196,7 @@ def principle_table(dataset: str, force: bool = False) -> pd.DataFrame:
             "principle": pd.Categorical(codes, categories=codes, ordered=True),
         }
     )
-    for service in ["FAIR-Checker", "Champion", "FUJI"]:
+    for service in SERVICES:
         series = pivot[service] if service in pivot.columns else pd.Series(dtype=float)
         table[f"mean_{service}"] = table["principle"].map(series)
     table["doi_count"] = table["principle"].map(row_counts)
@@ -215,7 +218,7 @@ def service_agreement(dataset: str, force: bool = False) -> pd.DataFrame:
     per_doi = enriched.pivot_table(
         index=["principle", "doi"], columns="service", values="value", aggfunc="mean"
     ).reset_index()
-    services = ["FAIR-Checker", "Champion", "FUJI"]
+    services = list(SERVICES)
     for s in services:
         if s not in per_doi.columns:
             per_doi[s] = pd.NA
@@ -237,9 +240,7 @@ def service_agreement(dataset: str, force: bool = False) -> pd.DataFrame:
             {
                 "principle": principle,
                 "name": name_map.get(principle, principle),
-                "mean_FAIR-Checker": means.get("FAIR-Checker", float("nan")),
-                "mean_Champion": means.get("Champion", float("nan")),
-                "mean_FUJI": means.get("FUJI", float("nan")),
+                **{f"mean_{s}": means.get(s, float("nan")) for s in services},
                 "spread": spread,
                 "exact_agreement": exact,
                 "correlation": corr,
@@ -249,9 +250,7 @@ def service_agreement(dataset: str, force: bool = False) -> pd.DataFrame:
     columns = [
         "principle",
         "name",
-        "mean_FAIR-Checker",
-        "mean_Champion",
-        "mean_FUJI",
+        *(f"mean_{s}" for s in SERVICES),
         "spread",
         "exact_agreement",
         "correlation",

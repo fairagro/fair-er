@@ -16,7 +16,7 @@ st.write(
 st.subheader("Features")
 st.caption("What the individual pages of this app can do.")
 features = (
-    "    - **FAIR Evaluation**: Assess the FAIRness of one or more datasets by DOI with three independent\n"
+    "    - **FAIR Evaluation**: Assess the FAIRness of one or more publications by DOI with three independent\n"
     "      tools (FAIR Champion, F-UJI and FAIR-Checker), compare their scores per FAIR\n"
     "      dimension, and download the results as RDF using the Data Quality Vocabulary (Turtle, RDF/XML,\n"
     "      N-Triples or JSON-LD).\n"

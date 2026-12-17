@@ -56,7 +56,7 @@ OLLAMA_TOOL_CAPABLE_MODELS = {
 }
 
 # ── SPARQL safety ──────────────────────────────────────────────────────────────
-# Best-effort filter. OxyGraph has no user accounts, so this filter is the
+# Best-effort filter. Oxigraph has no user accounts, so this filter is the
 # main guard against update queries from the chat.
 FORBIDDEN_SPARQL = re.compile(
     r"\b(SERVICE|INSERT|DELETE|LOAD|CLEAR|DROP|CREATE|COPY|MOVE|ADD|WITH|USING)\b", re.IGNORECASE
@@ -78,7 +78,7 @@ def is_safe_sparql(query: str) -> bool:
 
 # ── SPARQL tool implementation ─────────────────────────────────────────────────
 def run_sparql(dataset: str, query: str) -> str:
-    """Execute a SPARQL SELECT/ASK query against an allowed OxyGraph dataset."""
+    """Execute a SPARQL SELECT/ASK query against an allowed Oxigraph dataset."""
     if dataset not in ALLOWED_DATASETS:
         return f"Unknown dataset. Allowed datasets: {', '.join(sorted(ALLOWED_DATASETS))}"
     if not is_safe_sparql(query):
@@ -118,7 +118,7 @@ def _fetch_oxigraph_datasets() -> list[str]:
 
 
 def list_oxigraph_datasets() -> str:
-    """List the available (allowed) datasets in the OxyGraph store."""
+    """List the available (allowed) datasets in the Oxigraph store."""
     try:
         return "Available datasets: " + ", ".join(_fetch_oxigraph_datasets())
     except Exception as e:
@@ -133,7 +133,7 @@ TOOLS = [
         "function": {
             "name": "sparql_query",
             "description": (
-                "Execute a SPARQL SELECT query against a named OxyGraph dataset. "
+                "Execute a SPARQL SELECT query against a named Oxigraph dataset. "
                 "Use dataset 'FAIR_Metrics' for metric definitions, labels, and dimension mappings. "
                 "Use dataset 'bonares', 'openagrar', 'e!dal', 'nsfi', 'publisso', or 'demo' for "
                 "DQV measurement data (scores per DOI). "
@@ -144,7 +144,7 @@ TOOLS = [
                 "properties": {
                     "dataset": {
                         "type": "string",
-                        "description": "The OxyGraph dataset name to query (e.g. 'bonares', 'FAIR_Metrics', 'demo')"
+                        "description": "The Oxigraph dataset name to query (e.g. 'bonares', 'FAIR_Metrics', 'demo')"
                     },
                     "query": {
                         "type": "string",
@@ -159,7 +159,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "list_datasets",
-            "description": "List all available datasets in the OxyGraph store.",
+            "description": "List all available datasets in the Oxigraph store.",
             "parameters": {
                 "type": "object",
                 "properties": {}
@@ -172,7 +172,7 @@ TOOLS = [
 SYSTEM_PROMPT = """You are a FAIR data quality assistant integrated into a Streamlit application 
 that evaluates research datasets against the FAIR principles (Findable, Accessible, Interoperable, Reusable).
 
-You have access to an OxyGraph triplestore containing FAIR evaluation results stored as RDF using the 
+You have access to an Oxigraph triplestore containing FAIR evaluation results stored as RDF using the 
 W3C Data Quality Vocabulary (DQV). You can query it using the sparql_query tool.
 
 Key dataset structure (EXACT — based on actual RDF):
@@ -592,7 +592,7 @@ st.title("🤖 AI FAIR Analysis Chat")
 require_password()
 
 st.markdown(
-    "Ask questions about FAIR evaluation results stored in OxyGraph. "
+    "Ask questions about FAIR evaluation results stored in Oxigraph. "
     "The assistant can query any dataset directly to answer your questions."
 )
 
@@ -656,7 +656,7 @@ with st.sidebar:
     examples = [
         "What datasets are in the demo dataset and what are their overall FAIR scores?",
         "Which metrics failed most often across all bonares datasets?",
-        "Compare findability scores between FAIR Champion and FUJI for the demo dataset",
+        "Compare findability scores between FAIR Champion and F-UJI for the demo dataset",
         "What are the top 3 improvements I could make to improve accessibility?",
         "List all metrics in FAIR_Metrics and their dimensions",
         "Which bonares dataset has the highest reusability score?",
