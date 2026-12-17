@@ -138,13 +138,15 @@ with tab_overview:
     st.subheader(f"{dataset_name} - Scores Table")
     st.table(df)
 
-    source = "previously computed" if info["status"] == "cache" else "just computed"
-
-    st.caption(
+    caption = (
         f"{info['dataset_count']:,} publications · "
-        f"{info['measurement_count']:,} measurements over "
-        f"{info['triples']:,} triples · {source} · as of {info['computed_at']}"
+        f"{info['measurement_count']:,} measurements · as of {info['computed_at']}"
     )
+    if not config.demo:
+        # Store details only matter to the person maintaining the triplestore.
+        source = "previously computed" if info["status"] == "cache" else "just computed"
+        caption += f" · {info['triples']:,} triples · {source}"
+    st.caption(caption)
 
 with tab_metrics:
     st.subheader("Metrics in detail")

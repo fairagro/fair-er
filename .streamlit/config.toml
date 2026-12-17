@@ -26,5 +26,7 @@ backgroundColor = "#F5F8F4"
 secondaryBackgroundColor = "#FFFFFF"
 font = "Fira Sans"
 
- [client]
-  showErrorDetails = "none"
+[client]
+showErrorDetails = "none"
+# Hides the developer menu items and the "Deploy" button for visitors.
+toolbarMode = "minimal"
