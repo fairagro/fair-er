@@ -602,15 +602,15 @@ if "chat_messages" not in st.session_state:
 if "user_message_count" not in st.session_state:
     st.session_state["user_message_count"] = 0  # not reset by "Clear conversation"
 
-# ── Sidebar ────────────────────────────────────────────────────────────────────
-with st.sidebar:
-    st.subheader("🔧 Backend")
-
+# ── Settings ───────────────────────────────────────────────────────────────────
+# Kept on the page (not in the sidebar) so the app navigation stays visible.
+with st.expander("⚙️ Settings"):
     backend = st.radio(
-        "LLM Backend",
+        "LLM backend",
         options=["OpenRouter", "Ollama (local)"],
         index=0,
         key="backend",
+        horizontal=True,
     )
 
     ollama_model = ""
@@ -641,30 +641,27 @@ with st.sidebar:
     else:
         st.caption(f"Using OpenRouter model: `{OPENROUTER_MODEL}`")
 
-    st.markdown("---")
-    st.subheader("Chat Controls")
-    if st.button("🗑️ Clear conversation"):
-        st.session_state["chat_messages"] = []
-        st.rerun()
-
-    st.markdown("---")
-    st.subheader("Available Datasets")
     st.caption(list_oxigraph_datasets())
 
-    st.markdown("---")
-    st.subheader("Example Questions")
-    examples = [
-        "What datasets are in the demo dataset and what are their overall FAIR scores?",
-        "Which metrics failed most often across all bonares datasets?",
-        "Compare findability scores between FAIR Champion and F-UJI for the demo dataset",
-        "What are the top 3 improvements I could make to improve accessibility?",
-        "List all metrics in FAIR_Metrics and their dimensions",
-        "Which bonares dataset has the highest reusability score?",
-    ]
-    for ex in examples:
-        if st.button(ex, key=f"ex_{ex[:20]}"):
+# ── Example questions (only while the conversation is empty) ───────────────────
+EXAMPLE_QUESTIONS = [
+    "Which publications are in the demo data and what are their overall FAIR scores?",
+    "Which metrics failed most often across all BonaRes publications?",
+    "Compare findability scores between FAIR Champion and F-UJI for the demo data",
+    "What are the top 3 improvements I could make to improve accessibility?",
+    "List all metrics and their FAIR dimensions",
+    "Which BonaRes publication has the highest reusability score?",
+]
+if not st.session_state["chat_messages"] and "_pending_input" not in st.session_state:
+    st.markdown("**Try one of these questions:**")
+    cols = st.columns(2)
+    for i, ex in enumerate(EXAMPLE_QUESTIONS):
+        if cols[i % 2].button(ex, key=f"ex_{i}", use_container_width=True):
             st.session_state["_pending_input"] = ex
             st.rerun()
+elif st.button("🗑️ Clear conversation"):
+    st.session_state["chat_messages"] = []
+    st.rerun()
 
 # ── Chat rendering ─────────────────────────────────────────────────────────────
 for msg in st.session_state["chat_messages"]:
