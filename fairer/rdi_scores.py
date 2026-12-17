@@ -9,6 +9,9 @@ import pathlib
 from datetime import datetime
 
 from fairer import triplestore as ts
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER
+from fairer.object_types import (DATASET_ONLY_METRIC_PREFIXES, sparql_applicability_filter,
+                                 sparql_is_publication)
 
 CACHE_FILE = pathlib.Path(__file__).parent / ".rdi_cache.json"
 
@@ -80,8 +83,36 @@ SELECT ?dim (AVG(?v) AS ?avg) (COUNT(?v) AS ?n) WHERE {{
       prov:wasGeneratedBy ?act2 .
   ?act2 prov:startedAtTime ?start2 .
   FILTER(?start2 = ?maxStart)
+  {applicability}
   GRAPH <{metrics}> {{ ?metric dqv:inDimension ?dim }}
 }} GROUP BY ?dim"""
+
+# Services whose metric IRIs start with these prefixes (for coverage counts).
+_SERVICE_PREFIXES = {
+    FAIR_CHAMPION: "https://fairagro.net/ontology#Champion-",
+    F_UJI: "https://fairagro.net/ontology#FsF-",
+    FAIR_CHECKER: "https://fairagro.net/ontology#FC-",
+}
+
+# Publications with at least one result per service.
+_COVERAGE_QUERY = """PREFIX dqv: <http://www.w3.org/ns/dqv#>
+SELECT ?svc (COUNT(DISTINCT ?doi) AS ?c) WHERE {{
+  ?m dqv:isMeasurementOf ?metric ;
+     dqv:computedOn ?doi .
+  VALUES (?svc ?prefix) {{ {values} }}
+  FILTER(STRSTARTS(STR(?metric), ?prefix))
+}} GROUP BY ?svc"""
+
+# Evaluated publications registered as a clear publication type (article, book, ...).
+_NON_DATASET_QUERY = """PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dqv: <http://www.w3.org/ns/dqv#>
+SELECT (COUNT(DISTINCT ?d) AS ?c) WHERE {{
+  ?d a dcat:Dataset ;
+     dcterms:type ?t ;
+     dqv:hasQualityMetadata ?qm .
+  FILTER({is_publication})
+}}"""
 
 
 # Publications (DOIs) in a dataset that have at least one evaluation run.
@@ -105,11 +136,32 @@ def _count_graph(dataset: str) -> int:
     return int(binding["c"]["value"])
 
 
+def _service_coverage(dataset: str) -> dict:
+    values = " ".join(f'("{name}" "{prefix}")' for name, prefix in _SERVICE_PREFIXES.items())
+    rows = ts.sparql_query(dataset, _COVERAGE_QUERY.format(values=values))["results"]["bindings"]
+    found = {b["svc"]["value"]: int(b["c"]["value"]) for b in rows}
+    return {name: found.get(name, 0) for name in _SERVICE_PREFIXES}
+
+
+def _count_non_datasets(dataset: str) -> int:
+    query = _NON_DATASET_QUERY.format(is_publication=sparql_is_publication("?t"))
+    binding = ts.sparql_query(dataset, query)["results"]["bindings"][0]
+    return int(binding["c"]["value"])
+
+
 def score_dataset(dataset: str) -> dict:
-    """Average dimension scores over every measurement of a dataset."""
+    """Average dimension scores over every measurement of a dataset.
+
+    Results of dataset-only services on objects registered as another type
+    are left out (fairer/object_types.py).
+    """
     rows = ts.sparql_query(
         dataset,
-        _SCORE_QUERY.format(latest_run=_LATEST_RUN, metrics=ts.FAIR_METRICS_GRAPH),
+        _SCORE_QUERY.format(
+            latest_run=_LATEST_RUN,
+            metrics=ts.FAIR_METRICS_GRAPH,
+            applicability=sparql_applicability_filter(),
+        ),
         timeout=300,
     )["results"]["bindings"]
     dim_scores = {}
@@ -131,6 +183,9 @@ def score_dataset(dataset: str) -> dict:
         "all_tests_average": weighted_sum / total if total else 0.0,
         "measurement_count": total,
         "dataset_count": _count_datasets(dataset),
+        "service_coverage": _service_coverage(dataset),
+        "non_dataset_count": _count_non_datasets(dataset),
+        "rules": list(DATASET_ONLY_METRIC_PREFIXES),
     }
 
 
@@ -172,6 +227,8 @@ def get_rdi_scores(force: bool = False) -> dict:
             and entry is not None
             and entry.get("triples") == triples
             and "dataset_count" in entry  # entries cached before the count existed
+            # a changed dataset-only rule changes the averages
+            and entry.get("rules") == list(DATASET_ONLY_METRIC_PREFIXES)
             and cache.get("metrics_triples") == metrics_triples
         )
         if fresh:

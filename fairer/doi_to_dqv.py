@@ -28,6 +28,7 @@ from rdflib.namespace import DCAT, DCTERMS, PROV, RDF, RDFS, XSD
 
 from fairer.doi_info_fetcher import get_datacite_doi_info
 from fairer.dqv_terms import agent_iri, is_placeholder, issued_literal, text_literal
+from fairer.object_types import registry_type
 from fairer.metric_mappings import (
     champion_metric_mapping,
     fc_metric_mapping,
@@ -151,6 +152,11 @@ def create_dqv_representation(
     if not is_placeholder(title):
         g.add((dataset_uri, DCTERMS.title, text_literal(title, dataset_info.get("language"))))
     g.add((dataset_uri, DCTERMS.identifier, Literal(bare_doi)))
+    # Registry object type (e.g. "Dataset", "JournalArticle"): decides whether
+    # dataset-only services count for this object (see fairer/object_types.py).
+    object_type = registry_type(dataset_info.get("resource_type"))
+    if object_type is not None:
+        g.add((dataset_uri, DCTERMS.type, Literal(object_type)))
     issued = issued_literal(dataset_info.get("published_date"))
     if issued is not None:
         g.add((dataset_uri, DCTERMS.issued, issued))

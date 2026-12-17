@@ -52,16 +52,21 @@ def _summary_cards(overview: dict) -> None:
     # 2 x 2 grid: wide enough for the full service names and the test counts
     # on one line (four narrow columns truncated "Champion" to "Cham…").
     cards = [("Overall", None)] + [(TOOL_LABEL[t], t) for t in present]
+    # Services whose tests only apply to datasets do not count for other
+    # object types (see fairer/object_types.py); their card stays, greyed out.
+    counted = [t for t in present if tools[t].get("applicable", True)] or present
     for row_start in range(0, len(cards), 2):
         cols = st.columns(2)
         for col, (label, tool) in zip(cols, cards[row_start:row_start + 2]):
             with col, st.container(border=True):
                 if tool is None:
-                    score = mean(tools[t]["overall"] for t in present)
-                    counts = {s: sum(tools[t]["counts"][s] for t in present)
+                    score = mean(tools[t]["overall"] for t in counted)
+                    counts = {s: sum(tools[t]["counts"][s] for t in counted)
                               for s in ("pass", "partial", "fail")}
                     help_text = ("Mean of the service scores – each service counts "
                                  "equally, regardless of how many tests it runs.")
+                    if len(counted) < len(present):
+                        help_text += " Services designed for datasets only are left out."
                 else:
                     score = tools[tool]["overall"]
                     counts = tools[tool]["counts"]
@@ -69,6 +74,12 @@ def _summary_cards(overview: dict) -> None:
                 st.metric(label, f"{score:.2f}", help=help_text)
                 st.progress(score)
                 st.caption(_count_line(counts))
+                if tool is not None and not tools[tool].get("applicable", True):
+                    st.caption(
+                        f"⚠️ {label} tests are designed for datasets, and this DOI is "
+                        "registered as a publication (e.g. an article) – not counted in the "
+                        "overall score."
+                    )
 
 
 def _count_line(counts: dict) -> str:

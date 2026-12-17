@@ -14,6 +14,7 @@ import pandas as pd
 from fairer import rdi_scores
 from fairer import triplestore as ts
 from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER, SERVICES
+from fairer.object_types import DATASET_ONLY_METRIC_PREFIXES, sparql_applicability_filter
 from fairer.rdf_cache import FAIRAGRO, PRINCIPLE_CODE_BY_METRIC, PRINCIPLE_NAMES
 
 CACHE_FILE = pathlib.Path(__file__).parent / ".rdi_insights_cache.pkl"
@@ -45,7 +46,8 @@ SELECT ?metric ?label ?dim ?code ?pname WHERE {
 
 # Per-DOI measurement matrix. The DOI is read from dqv:computedOn (the
 # dataset IRI, = the DOI); the service from prov:wasAttributedTo. As in
-# rdi_scores, only the latest run per (DOI, metric) counts.
+# rdi_scores, only the latest run per (DOI, metric) counts, and results of
+# dataset-only services on non-dataset objects are left out.
 _DOI_MATRIX_QUERY = f"""PREFIX dqv: <http://www.w3.org/ns/dqv#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 SELECT ?doi ?svc ?metric ?v WHERE {{
@@ -58,6 +60,7 @@ SELECT ?doi ?svc ?metric ?v WHERE {{
       prov:wasGeneratedBy ?act2 .
   ?act2 prov:startedAtTime ?start2 .
   FILTER(?start2 = ?maxStart)
+  {sparql_applicability_filter()}
 }}"""
 
 
@@ -113,7 +116,8 @@ def get_matrix(dataset: str, force: bool = False) -> tuple[pd.DataFrame, dict]:
     entry = cache.get(dataset)
     # The cached matrix carries service display names: a renamed service
     # invalidates it like a changed triple count.
-    if entry is not None and entry["triples"] == triples and entry.get("services") == SERVICES:
+    if (entry is not None and entry["triples"] == triples and entry.get("services") == SERVICES
+            and entry.get("rules") == DATASET_ONLY_METRIC_PREFIXES):
         return entry["matrix"], entry["metric_info"]
 
     rows = ts.sparql_query("FAIR_Metrics", _METRIC_QUERY)["results"]["bindings"]
@@ -135,7 +139,8 @@ def get_matrix(dataset: str, force: bool = False) -> tuple[pd.DataFrame, dict]:
             "principle_name": pname,
         }
     matrix = _matrix(dataset)
-    cache[dataset] = {"triples": triples, "services": SERVICES, "matrix": matrix, "metric_info": metric_info}
+    cache[dataset] = {"triples": triples, "services": SERVICES, "rules": DATASET_ONLY_METRIC_PREFIXES,
+                      "matrix": matrix, "metric_info": metric_info}
     _save_cache(cache)
     return matrix, metric_info
 

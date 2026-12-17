@@ -18,7 +18,10 @@ from statistics import mean
 import re
 
 from rdflib import Graph, Namespace
-from rdflib.namespace import PROV, RDF
+from rdflib.namespace import DCAT, DCTERMS, PROV, RDF
+
+from fairer.names import F_UJI, FAIR_CHAMPION, FAIR_CHECKER
+from fairer.object_types import DATASET_ONLY_TOOLS, OTHER, object_kind
 
 from fairer.recommendations import (
     DIMENSION_BY_LETTER,
@@ -36,6 +39,7 @@ TOOL_BY_AGENT = {
 }
 TOOL_BY_PREFIX = (("Champion-", "Champion"), ("FsF-", "F-UJI"), ("FC-", "FC"))
 TOOL_ORDER = ["Champion", "F-UJI", "FC"]
+TOOL_DISPLAY = {"Champion": FAIR_CHAMPION, "F-UJI": F_UJI, "FC": FAIR_CHECKER}
 
 _FUJI_SUBTEST = re.compile(r"-\d+[a-c]?$")  # FsF-...Metric-1, -1a, -2b ...
 
@@ -129,6 +133,20 @@ def build_overview(graph: Graph) -> dict:
     entries.sort(key=lambda e: (TOOL_ORDER.index(e["tool"]), _principle_sort_key(e["principle"]), e["label"]))
     tools_present = [t for t in TOOL_ORDER if any(e["tool"] == t for e in entries)]
 
+    # Dataset-only services on a non-dataset object: shown, but not counted
+    # in the headline, the overall score or the priorities.
+    object_type = next(
+        (str(t) for d in graph.subjects(RDF.type, DCAT.Dataset)
+         for t in graph.objects(d, DCTERMS.type)), None)
+    not_applicable = (
+        [t for t in tools_present if t in DATASET_ONLY_TOOLS]
+        if object_kind(object_type) == OTHER else []
+    )
+    if len(not_applicable) == len(tools_present):
+        not_applicable = []  # nothing else ran: report what there is
+    counted = [e for e in entries if e["tool"] not in not_applicable]
+    tools_counted = [t for t in tools_present if t not in not_applicable]
+
     # ---- per-tool dimension averages ----------------------------------------
     tools = {}
     for tool in tools_present:
@@ -140,13 +158,14 @@ def build_overview(graph: Graph) -> dict:
             "overall": round(mean(e["score"] for e in mine), 3),
             "dimensions": {d: round(mean(s), 3) for d, s in dims.items()},
             "counts": {s: sum(1 for e in mine if e["status"] == s) for s in ("pass", "partial", "fail")},
+            "applicable": tool not in not_applicable,
         }
 
     # ---- headline -------------------------------------------------------------
-    headline = _headline(entries, tools)
+    headline = _headline(counted, {t: v for t, v in tools.items() if t in tools_counted})
 
     # ---- priorities -----------------------------------------------------------
-    priorities = _priorities(entries, tools_present)
+    priorities = _priorities(counted, tools_counted)
 
     details = {t: [e for e in entries if e["tool"] == t] for t in tools_present}
 
@@ -155,6 +174,7 @@ def build_overview(graph: Graph) -> dict:
         "tools": tools,
         "priorities": priorities,
         "details": details,
+        "object_type": object_type,
         "unmapped": sorted(unmapped),
     }
 
@@ -178,7 +198,7 @@ def _headline(entries: list, tools: dict) -> str:
     best = max(dim_scores, key=dim_scores.get)
     worst = min(dim_scores, key=dim_scores.get)
 
-    tool_part = f"{n_tools} assessment tool{'s' if n_tools != 1 else ''} ({', '.join(tools)})"
+    tool_part = f"{n_tools} assessment tool{'s' if n_tools != 1 else ''} ({', '.join(TOOL_DISPLAY.get(t, t) for t in tools)})"
     text = (
         f"Across {tool_part}, the publication reaches an average score of {overall:.2f} (0–1) over {len(entries)} checks: "
         f"{passed} fully met, {partial} partly met, {failed} not met."

@@ -6,7 +6,7 @@ from fairer import config
 from fairer import rdi_insights
 from fairer import rdi_scores
 from fairer.rdi_scores import RDI_DATASETS, DIMENSIONS, get_rdi_scores, rdi_short_name
-from fairer.names import SERVICES
+from fairer.names import FAIR_CHAMPION, SERVICES
 from fairer.results_ui import full_table_height
 from fairer.score_colors import SCORE_GREEN, SCORE_RED, SCORE_YELLOW, SERVICE_COLORS, score_color_hex
 
@@ -147,6 +147,24 @@ with tab_overview:
         source = "previously computed" if info["status"] == "cache" else "just computed"
         caption += f" · {info['triples']:,} triples · {source}"
     st.caption(caption)
+
+    # How many publications each service actually returned results for
+    # (time-outs leave gaps), and how many are not datasets.
+    coverage = info.get("service_coverage")
+    if coverage:
+        total = info["dataset_count"]
+        parts = " · ".join(f"{name} {n:,}" for name, n in coverage.items())
+        coverage_text = f"Publications with results: {parts} (of {total:,})."
+        non_datasets = info.get("non_dataset_count", 0)
+        if non_datasets:
+            one = non_datasets == 1
+            coverage_text += (
+                f" {non_datasets:,} of them {'is' if one else 'are'} registered as a publication "
+                f"(e.g. an article), not a dataset; {FAIR_CHAMPION} results for "
+                f"{'it' if one else 'those'} are not counted, because its tests are designed "
+                "for datasets."
+            )
+        st.caption(coverage_text)
 
 with tab_metrics:
     st.subheader("Metrics in detail")
