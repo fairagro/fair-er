@@ -346,6 +346,15 @@ def clear_results():
     st.session_state["dqv_by_doi"] = {}
     st.session_state["scores_by_doi"] = {}
     st.session_state["selected_doi"] = None
+    st.session_state["run_notes"] = []
+
+
+def _note(level: str, text: str) -> None:
+    """Show a message of the running evaluation and keep it for the results
+    view: the page reruns after an evaluation (to collapse the input form),
+    which would otherwise drop it."""
+    getattr(st, level)(text)
+    st.session_state.setdefault("run_notes", []).append((level, text))
 
 
 def _now_ts() -> str:
@@ -443,331 +452,25 @@ st.markdown(
     "underlying RDF."
 )
 
-# ── UI: inputs ─────────────────────────────────────────────────────────────────
-# Stored-results toggle: show the stored example evaluations instead of
-# calling the services. Useful when a service is down or slow – or simply
-# to have a quick look at the visualizations without waiting for a live
-# evaluation.
-development_mode = st.checkbox(
-    "Use stored example results",
-    value=False,
-    help="Shows the stored evaluations of the three example publications "
-         "instead of calling the external services. Useful when a service is "
-         "down or slow – or simply to have a quick look at the visualizations "
-         "without waiting for a live evaluation. The DOI input is locked while "
-         "this is active, because stored results exist only for the three "
-         "example DOIs – the Try buttons above the input pick one of them.",
-)
-if development_mode:
-    if not st.session_state.get("dev_mode_prev_on"):
-        # Just switched on: the cached examples contain all three services,
-        # so select all of them once; the user can still toggle individual
-        # services off afterwards (the checkboxes then pick what is shown).
-        for _k in ("include_fuji", "include_champion", "include_fc"):
-            st.session_state[_k] = True
-        # Replace the DOI input with the first cached example DOI.
-        st.session_state["doi_input"] = OFFLINE_EXAMPLE_DOI
-st.session_state["dev_mode_prev_on"] = development_mode
-# Note: the health-check result is applied to the selection only when a check
-# runs on the Service Status page. It is not re-applied on every rerun, so a
-# manual (de)selection by the user survives subsequent interactions.
-
-# Input field for DOI(s): one per line (also supports a single DOI).
-# EXAMPLE_DOIS (label -> DOI, see example_results.py) doubles as the set of
-# stored examples: in stored-results mode the Try buttons switch between
-# them while the text input stays locked.
-st.markdown(
-    "Enter one or more DOIs, one per line – or pick a known example:"
-    if not development_mode
-    else (
-        "Using stored results: the input is locked – use the Try buttons "
-        f"above to pick one of the three stored examples and evaluate it immediately (pre-filled: {OFFLINE_EXAMPLE_DOI})."
-    )
-)
-_example_cols = st.columns(len(EXAMPLE_DOIS))
-for _col, (_label, _doi) in zip(_example_cols, EXAMPLE_DOIS.items()):
-    if _col.button(f"Try: {_label}", key=f"try_example_{_label}"):
-        st.session_state["doi_input"] = _doi
-        # In stored-results mode the click evaluates the example right away
-        # (consumed by the trigger block below).
-        if development_mode:
-            st.session_state["try_eval_doi"] = _doi
-data_dois_text = st.text_area(
-    "DOI(s)",
-    key="doi_input",
-    placeholder="10.4228/d7y2-tw27\n10.5447/ipk/2020/31",
-    height=120,
-    disabled=development_mode,
-)
-data_dois = [normalize_doi_input(line) for line in data_dois_text.splitlines() if line.strip()]
-
-# Defensive: in stored-results mode the input is locked and pre-filled, so
-# this should not trigger – but keep a sane default anyway.
-if development_mode and not data_dois:
-    st.warning(f"Using the example DOI {OFFLINE_EXAMPLE_DOI} with the stored results.")
-    data_dois = [OFFLINE_EXAMPLE_DOI]
-
-# One-line hint when the last check in this session found problems (display
-# only – no probing; the full check lives on the Service Status page).
-_health = st.session_state.get("service_health") or {}
-_health_problems = [
-    f"{_h['service']} ({_h['status']})"
-    for _h in (_health.get("fuji"), _health.get("champion"), _health.get("fc"))
-    if _h and _h["status"] != "ok"
-]
-if _health_problems:
-    st.caption(
-        f"Last service status check ({st.session_state.get('service_health_at', '?')}): "
-        f"{', '.join(_health_problems)} – see the Service Status page."
-    )
-
-# Checkboxes to select the evaluation services
-st.caption("Select the evaluation services to run for every DOI:")
-include_champion = st.checkbox(
-    "FAIR Champion (Gen3 core tests)",
-    key="include_champion",
-    help=(
-        "FAIR Champion is the successor of the deprecated FAIR Evaluation Services (FES). "
-        "It runs the core OSTrails tests with the Generation 3 FAIR metrics against a "
-        "dataset's metadata to check compliance with the FAIR principles."
-    ),
-)
-include_fuji = st.checkbox(
-    "F-UJI Automated FAIR Data Assessment Tool",
-    key="include_fuji",
-    help=(
-        "F-UJI ('UJI' means 'test' in Malay) is a web service that programmatically "
-        "assesses the FAIRness of a dataset based on the FAIRsFAIR Data Object "
-        "Assessment Metrics."
-    ),
-)
-include_fc = st.checkbox(
-    "FAIR Checker (FC)",
-    key="include_fc",
-    help=(
-        "FAIR Checker inspects a dataset's metadata for FAIR-relevant signals "
-        "(identifiers, licenses, vocabularies, provenance, etc.) and reports a "
-        "score per FAIR principle."
-    ),
-)
-
-# ── Evaluation ─────────────────────────────────────────────────────────────────
-def run_evaluation(dois, development_mode, include_champion, include_fuji, include_fc):
-    """Evaluate DOIs sequentially; the three services run in parallel per DOI."""
-    status_box = st.empty()
-    log_box = st.empty()
-    progress = st.progress(0)
-    total = len(dois)
-    # Services dropped mid-run: when a service fails and the on-failure probe
-    # reports it not ok, the remaining DOIs skip it instead of failing again.
-    # (The checkbox state is left untouched – the next run starts with the
-    # user's selection.)
-    disabled_by_probe: set = set()
-
-    for idx, current_doi in enumerate(dois, start=1):
-        status_box.info(f"Processing DOI {idx}/{total}: {current_doi}")
-
-        champion_result_used = None
-        fuji_result_used = None
-        fc_result_used = None
-
-        if development_mode:
-            # Stored results: use the stored DQV graph for this DOI
-            # (one per stored example, filtered to the selected services).
-            # No network traffic at all – DataCite included.
-            example_graph = load_example_graph(
-                current_doi,
-                include_champion=include_champion,
-                include_fuji=include_fuji,
-                include_fc=include_fc,
-            )
-            if example_graph is None:
-                st.error(
-                    f"No stored results for {current_doi} – please pick one of "
-                    "the three example DOIs above (Try buttons)."
-                )
-                progress.progress(int(idx / total * 100))
-                continue
-            st.session_state["dqv_by_doi"][current_doi] = example_graph
-            st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(example_graph)
-            st.session_state["selected_doi"] = current_doi
-            log_box.success(f"Finished DOI {idx}/{total}: {current_doi} (stored example)")
-            progress.progress(int(idx / total * 100))
-            continue
-
-        else:
-            def _champion_task(doi_1):
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion start for DOI: {doi_1}")
-                result, error = champion_evaluate_to_dict(doi_1)
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion end for DOI: {doi_1}")
-                if error:
-                    raise RuntimeError(error)
-                return result
-
-            def _fuji_task(doi_2):
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI start for DOI: {doi_2}")
-                res = fuji_evaluate_to_list(doi_2)
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI end for DOI: {doi_2}")
-                return res
-
-            def _fc_task(doi_3):
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC start for DOI: {doi_3}")
-                res = fairchecker_evaluate_to_list(doi_3)
-                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC end for DOI: {doi_3}")
-                return res
-
-            with ThreadPoolExecutor(max_workers=3) as executor:
-                futures = {}
-                if include_champion and "champion" not in disabled_by_probe:
-                    futures["champion"] = executor.submit(_champion_task, current_doi)
-                if include_fuji and "fuji" not in disabled_by_probe:
-                    futures["fuji"] = executor.submit(_fuji_task, current_doi)
-                if include_fc and "fc" not in disabled_by_probe:
-                    futures["fc"] = executor.submit(_fc_task, current_doi)
-
-                if not futures:
-                    log_box.info(
-                        f"Skipping DOI {idx}/{total}: {current_doi} – no active "
-                        "evaluation services left in this run."
-                    )
-                    progress.progress(int(idx / total * 100))
-                    continue
-
-                # All three tasks share the same error contract:
-                # success → return value, failure → raise RuntimeError or ConnectTimeout
-                for key, label in [("champion", "FAIR Champion"), ("fuji", "FUJI"), ("fc", "FC")]:
-                    if key not in futures:
-                        continue
-                    try:
-                        result = futures[key].result()
-                        if key == "champion":
-                            champion_result_used = result
-                        elif key == "fuji":
-                            fuji_result_used = result
-                        else:
-                            fc_result_used = result
-                    except Exception as e:
-                        fresh_status, just_checked = _probe_failed_service(key)
-                        st.error(_service_failure_message(label, e, fresh_status, just_checked))
-                        if fresh_status is not None:
-                            disabled_by_probe.add(key)
-                            log_box.info(
-                                f"{label} is currently {fresh_status} – it will be "
-                                "skipped for the remaining DOIs of this run."
-                            )
-
-        # If any result exists for this DOI, build the graph and extract its scores once
-        if champion_result_used or fuji_result_used or fc_result_used:
-            try:
-                now = datetime.now()
-                dqv_representation = create_dqv_representation(
-                    doi=current_doi,
-                    champion_evaluation_result=champion_result_used or {},
-                    fuji_evaluation_result=fuji_result_used or {},
-                    fc_evaluation_result=fc_result_used or {},
-                    start_time=now,
-                    end_time=now,
-                )
-                st.session_state["dqv_by_doi"][current_doi] = dqv_representation
-                st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(dqv_representation)
-                st.session_state["selected_doi"] = current_doi
-
-                log_box.success(f"Finished DOI {idx}/{total}: {current_doi}")
-            except Exception as e:
-                st.error(f"Failed to process RDF representation for {current_doi}: {e}")
-        else:
-            st.error(f"No scores returned for DOI: {current_doi}")
-
-        progress.progress(int(idx / total * 100))
-
-    status_box.success("All requested DOIs processed.")
-
-
-# Stored results: a Try-button click evaluates that example right away –
-# no extra "Generate" click needed. The flag is always consumed here, so a
-# stale click cannot fire on a later rerun.
-if st.session_state.get("try_eval_doi") is not None:
-    _try_doi = st.session_state.pop("try_eval_doi")
-    if development_mode:
-        if st.session_state["doi_budget"] < 1:
-            st.error(
-                f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
-                "Please open a new tab or session."
-            )
-        elif not (include_champion or include_fuji or include_fc):
-            st.warning("Please select at least one evaluation service.")
-        else:
-            st.session_state["doi_budget"] -= 1
-            clear_results()
-            st.session_state["evaluation_attempted"] = True
-            # Cached example: no service traffic, no slot needed
-            run_evaluation([_try_doi], development_mode, include_champion, include_fuji, include_fc)
-
-
-# Disabled while the stored-results mode is active: the Try buttons above
-# trigger the evaluation directly there. The stored-results branch inside
-# the handler below stays as a defensive path.
-if development_mode:
-    st.caption(
-        "In stored-results mode the **Try** buttons above run the evaluation "
-        "directly."
-    )
-else:
-    st.caption(
-        "Then click **Generate FAIR Evaluation** to run the selected services "
-        "for all entered DOIs."
-    )
-if st.button("Generate FAIR Evaluation", disabled=development_mode):
-    # Always reset on click to avoid showing stale results if the evaluation fails
-    clear_results()
-    st.session_state["evaluation_attempted"] = True
-
-    dois_to_process = list(data_dois)
-
-    if dois_to_process and len(dois_to_process) > st.session_state["doi_budget"]:
-        st.error(
-            f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
-            "Please open a new tab or session."
-        )
-    elif not (include_champion or include_fuji or include_fc):
-        st.warning("Please select at least one evaluation service.")
-    elif dois_to_process:
-        st.session_state["doi_budget"] -= len(dois_to_process)
-        if development_mode:
-            # Cached example: no service traffic, no slot needed
-            run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
-        elif not evaluation_slots.acquire(blocking=False):
-            st.warning(
-                f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
-                "Please try again in a few seconds."
-            )
-        else:
-            try:
-                run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
-            finally:
-                evaluation_slots.release()
-    else:
-        st.warning("Please enter at least one DOI.")
-
-# Reset button to clear the session state
-if st.button("Reset results"):
-    clear_results()
-    st.success("Results reset.")
-
 # ── Results: selector and chart ────────────────────────────────────────────────
 selected_doi = None
 
+# Results come first: after an evaluation the input form below is collapsed,
+# so the results are what the visitor sees without scrolling.
+for _level, _text in st.session_state.get("run_notes", []):
+    getattr(st, _level)(_text)
+
 if st.session_state["dqv_by_doi"]:
     doi_options = list(st.session_state["dqv_by_doi"].keys())
+    if st.button("Clear results", help="Remove the results and open the input form again."):
+        clear_results()
+        st.rerun()
 
     # Initialize and clamp doi_index; it is the source of truth for the selected DOI
     if "doi_index" not in st.session_state:
         st.session_state["doi_index"] = 0
     st.session_state["doi_index"] = min(st.session_state["doi_index"], len(doi_options) - 1)
     st.session_state["selected_doi"] = doi_options[st.session_state["doi_index"]]
-
-    # Anchor to keep the view from jumping to top on rerun
-    st.markdown('<div id="results-anchor"></div>', unsafe_allow_html=True)
 
     # Only show selectbox and navigation if multiple DOIs
     if len(doi_options) > 1:
@@ -788,13 +491,6 @@ if st.session_state["dqv_by_doi"]:
 
     # Current selected DOI
     selected_doi = doi_options[st.session_state["doi_index"]]
-    st.write("DOI:", selected_doi)
-
-    # Keep the viewport near results after rerun
-    st.markdown(
-        '<script>document.getElementById("results-anchor").scrollIntoView({behavior: "instant", block: "start"});</script>',
-        unsafe_allow_html=True
-    )
 
     # Scores were extracted once after evaluation; the results section renders
     # summary cards, dimension chart, filterable checks table and priorities
@@ -901,6 +597,329 @@ div[data-testid="stButton"] button[kind="primary"] {
                 file_name="all_dqv_files.zip",
                 mime="application/zip"
             )
+
+
+# ── Evaluation ─────────────────────────────────────────────────────────────────
+def run_evaluation(dois, development_mode, include_champion, include_fuji, include_fc):
+    """Evaluate DOIs sequentially; the three services run in parallel per DOI."""
+    status_box = st.empty()
+    log_box = st.empty()
+    progress = st.progress(0)
+    total = len(dois)
+    # Services dropped mid-run: when a service fails and the on-failure probe
+    # reports it not ok, the remaining DOIs skip it instead of failing again.
+    # (The checkbox state is left untouched – the next run starts with the
+    # user's selection.)
+    disabled_by_probe: set = set()
+
+    for idx, current_doi in enumerate(dois, start=1):
+        status_box.info(f"Processing DOI {idx}/{total}: {current_doi}")
+
+        champion_result_used = None
+        fuji_result_used = None
+        fc_result_used = None
+
+        if development_mode:
+            # Stored results: use the stored DQV graph for this DOI
+            # (one per stored example, filtered to the selected services).
+            # No network traffic at all – DataCite included.
+            example_graph = load_example_graph(
+                current_doi,
+                include_champion=include_champion,
+                include_fuji=include_fuji,
+                include_fc=include_fc,
+            )
+            if example_graph is None:
+                _note("error", 
+                    f"No stored results for {current_doi} – please pick one of "
+                    "the three example DOIs above (Try buttons)."
+                )
+                progress.progress(int(idx / total * 100))
+                continue
+            st.session_state["dqv_by_doi"][current_doi] = example_graph
+            st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(example_graph)
+            st.session_state["selected_doi"] = current_doi
+            log_box.success(f"Finished DOI {idx}/{total}: {current_doi} (stored example)")
+            progress.progress(int(idx / total * 100))
+            continue
+
+        else:
+            def _champion_task(doi_1):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion start for DOI: {doi_1}")
+                result, error = champion_evaluate_to_dict(doi_1)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FAIR Champion end for DOI: {doi_1}")
+                if error:
+                    raise RuntimeError(error)
+                return result
+
+            def _fuji_task(doi_2):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI start for DOI: {doi_2}")
+                res = fuji_evaluate_to_list(doi_2)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FUJI end for DOI: {doi_2}")
+                return res
+
+            def _fc_task(doi_3):
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC start for DOI: {doi_3}")
+                res = fairchecker_evaluate_to_list(doi_3)
+                print(f"[{_now_ts()}] [Thread {threading.current_thread().name}] FC end for DOI: {doi_3}")
+                return res
+
+            with ThreadPoolExecutor(max_workers=3) as executor:
+                futures = {}
+                if include_champion and "champion" not in disabled_by_probe:
+                    futures["champion"] = executor.submit(_champion_task, current_doi)
+                if include_fuji and "fuji" not in disabled_by_probe:
+                    futures["fuji"] = executor.submit(_fuji_task, current_doi)
+                if include_fc and "fc" not in disabled_by_probe:
+                    futures["fc"] = executor.submit(_fc_task, current_doi)
+
+                if not futures:
+                    log_box.info(
+                        f"Skipping DOI {idx}/{total}: {current_doi} – no active "
+                        "evaluation services left in this run."
+                    )
+                    progress.progress(int(idx / total * 100))
+                    continue
+
+                # All three tasks share the same error contract:
+                # success → return value, failure → raise RuntimeError or ConnectTimeout
+                for key, label in [("champion", "FAIR Champion"), ("fuji", "FUJI"), ("fc", "FC")]:
+                    if key not in futures:
+                        continue
+                    try:
+                        result = futures[key].result()
+                        if key == "champion":
+                            champion_result_used = result
+                        elif key == "fuji":
+                            fuji_result_used = result
+                        else:
+                            fc_result_used = result
+                    except Exception as e:
+                        fresh_status, just_checked = _probe_failed_service(key)
+                        _note("error", _service_failure_message(label, e, fresh_status, just_checked))
+                        if fresh_status is not None:
+                            disabled_by_probe.add(key)
+                            log_box.info(
+                                f"{label} is currently {fresh_status} – it will be "
+                                "skipped for the remaining DOIs of this run."
+                            )
+
+        # If any result exists for this DOI, build the graph and extract its scores once
+        if champion_result_used or fuji_result_used or fc_result_used:
+            try:
+                now = datetime.now()
+                dqv_representation = create_dqv_representation(
+                    doi=current_doi,
+                    champion_evaluation_result=champion_result_used or {},
+                    fuji_evaluation_result=fuji_result_used or {},
+                    fc_evaluation_result=fc_result_used or {},
+                    start_time=now,
+                    end_time=now,
+                )
+                st.session_state["dqv_by_doi"][current_doi] = dqv_representation
+                st.session_state["scores_by_doi"][current_doi] = extract_scores_from_rdf(dqv_representation)
+                st.session_state["selected_doi"] = current_doi
+
+                log_box.success(f"Finished DOI {idx}/{total}: {current_doi}")
+            except Exception as e:
+                _note("error", f"Failed to process RDF representation for {current_doi}: {e}")
+        else:
+            _note("error", f"No scores returned for DOI: {current_doi}")
+
+        progress.progress(int(idx / total * 100))
+
+    status_box.success("All requested DOIs processed.")
+
+
+# ── UI: inputs ─────────────────────────────────────────────────────────────────
+# The form is collapsed while results are shown and opens again when the
+# results are cleared (or when the visitor opens it for a new evaluation).
+_just_evaluated = False
+_has_results = bool(st.session_state["dqv_by_doi"])
+with st.expander(
+    "New evaluation" if _has_results else "Evaluate publications",
+    expanded=not _has_results,
+):
+    # Stored-results toggle: show the stored example evaluations instead of
+    # calling the services. Useful when a service is down or slow – or simply
+    # to have a quick look at the visualizations without waiting for a live
+    # evaluation.
+    development_mode = st.checkbox(
+        "Use stored example results",
+        value=False,
+        help="Shows the stored evaluations of the three example publications "
+             "instead of calling the external services. Useful when a service is "
+             "down or slow – or simply to have a quick look at the visualizations "
+             "without waiting for a live evaluation. The DOI input is locked while "
+             "this is active, because stored results exist only for the three "
+             "example DOIs – the Try buttons above the input pick one of them.",
+    )
+    if development_mode:
+        if not st.session_state.get("dev_mode_prev_on"):
+            # Just switched on: the cached examples contain all three services,
+            # so select all of them once; the user can still toggle individual
+            # services off afterwards (the checkboxes then pick what is shown).
+            for _k in ("include_fuji", "include_champion", "include_fc"):
+                st.session_state[_k] = True
+            # Replace the DOI input with the first cached example DOI.
+            st.session_state["doi_input"] = OFFLINE_EXAMPLE_DOI
+    st.session_state["dev_mode_prev_on"] = development_mode
+    # Note: the health-check result is applied to the selection only when a check
+    # runs on the Service Status page. It is not re-applied on every rerun, so a
+    # manual (de)selection by the user survives subsequent interactions.
+
+    # Input field for DOI(s): one per line (also supports a single DOI).
+    # EXAMPLE_DOIS (label -> DOI, see example_results.py) doubles as the set of
+    # stored examples: in stored-results mode the Try buttons switch between
+    # them while the text input stays locked.
+    st.markdown(
+        "Enter one or more DOIs, one per line – or pick a known example:"
+        if not development_mode
+        else (
+            "Using stored results: the input is locked – use the Try buttons "
+            f"above to pick one of the three stored examples and evaluate it immediately (pre-filled: {OFFLINE_EXAMPLE_DOI})."
+        )
+    )
+    _example_cols = st.columns(len(EXAMPLE_DOIS))
+    for _col, (_label, _doi) in zip(_example_cols, EXAMPLE_DOIS.items()):
+        if _col.button(f"Try: {_label}", key=f"try_example_{_label}"):
+            st.session_state["doi_input"] = _doi
+            # In stored-results mode the click evaluates the example right away
+            # (consumed by the trigger block below).
+            if development_mode:
+                st.session_state["try_eval_doi"] = _doi
+    data_dois_text = st.text_area(
+        "DOI(s)",
+        key="doi_input",
+        placeholder="10.4228/d7y2-tw27\n10.5447/ipk/2020/31",
+        height=120,
+        disabled=development_mode,
+    )
+    data_dois = [normalize_doi_input(line) for line in data_dois_text.splitlines() if line.strip()]
+
+    # Defensive: in stored-results mode the input is locked and pre-filled, so
+    # this should not trigger – but keep a sane default anyway.
+    if development_mode and not data_dois:
+        st.warning(f"Using the example DOI {OFFLINE_EXAMPLE_DOI} with the stored results.")
+        data_dois = [OFFLINE_EXAMPLE_DOI]
+
+    # One-line hint when the last check in this session found problems (display
+    # only – no probing; the full check lives on the Service Status page).
+    _health = st.session_state.get("service_health") or {}
+    _health_problems = [
+        f"{_h['service']} ({_h['status']})"
+        for _h in (_health.get("fuji"), _health.get("champion"), _health.get("fc"))
+        if _h and _h["status"] != "ok"
+    ]
+    if _health_problems:
+        st.caption(
+            f"Last service status check ({st.session_state.get('service_health_at', '?')}): "
+            f"{', '.join(_health_problems)} – see the Service Status page."
+        )
+
+    # Checkboxes to select the evaluation services
+    st.caption("Select the evaluation services to run for every DOI:")
+    include_champion = st.checkbox(
+        "FAIR Champion (Gen3 core tests)",
+        key="include_champion",
+        help=(
+            "FAIR Champion is the successor of the deprecated FAIR Evaluation Services (FES). "
+            "It runs the core OSTrails tests with the Generation 3 FAIR metrics against a "
+            "dataset's metadata to check compliance with the FAIR principles."
+        ),
+    )
+    include_fuji = st.checkbox(
+        "F-UJI Automated FAIR Data Assessment Tool",
+        key="include_fuji",
+        help=(
+            "F-UJI ('UJI' means 'test' in Malay) is a web service that programmatically "
+            "assesses the FAIRness of a dataset based on the FAIRsFAIR Data Object "
+            "Assessment Metrics."
+        ),
+    )
+    include_fc = st.checkbox(
+        "FAIR Checker (FC)",
+        key="include_fc",
+        help=(
+            "FAIR Checker inspects a dataset's metadata for FAIR-relevant signals "
+            "(identifiers, licenses, vocabularies, provenance, etc.) and reports a "
+            "score per FAIR principle."
+        ),
+    )
+
+    # Stored results: a Try-button click evaluates that example right away –
+    # no extra "Generate" click needed. The flag is always consumed here, so a
+    # stale click cannot fire on a later rerun.
+    if st.session_state.get("try_eval_doi") is not None:
+        _try_doi = st.session_state.pop("try_eval_doi")
+        if development_mode:
+            if st.session_state["doi_budget"] < 1:
+                st.error(
+                    f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
+                    "Please open a new tab or session."
+                )
+            elif not (include_champion or include_fuji or include_fc):
+                st.warning("Please select at least one evaluation service.")
+            else:
+                st.session_state["doi_budget"] -= 1
+                clear_results()
+                st.session_state["evaluation_attempted"] = True
+                # Cached example: no service traffic, no slot needed
+                _just_evaluated = True
+                run_evaluation([_try_doi], development_mode, include_champion, include_fuji, include_fc)
+
+
+    # Disabled while the stored-results mode is active: the Try buttons above
+    # trigger the evaluation directly there. The stored-results branch inside
+    # the handler below stays as a defensive path.
+    if development_mode:
+        st.caption(
+            "In stored-results mode the **Try** buttons above run the evaluation "
+            "directly."
+        )
+    else:
+        st.caption(
+            "Then click **Generate FAIR Evaluation** to run the selected services "
+            "for all entered DOIs."
+        )
+    if st.button("Generate FAIR Evaluation", disabled=development_mode):
+        # Always reset on click to avoid showing stale results if the evaluation fails
+        clear_results()
+        st.session_state["evaluation_attempted"] = True
+
+        dois_to_process = list(data_dois)
+
+        if dois_to_process and len(dois_to_process) > st.session_state["doi_budget"]:
+            st.error(
+                f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
+                "Please open a new tab or session."
+            )
+        elif not (include_champion or include_fuji or include_fc):
+            st.warning("Please select at least one evaluation service.")
+        elif dois_to_process:
+            st.session_state["doi_budget"] -= len(dois_to_process)
+            if development_mode:
+                # Cached example: no service traffic, no slot needed
+                _just_evaluated = True
+                run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
+            elif not evaluation_slots.acquire(blocking=False):
+                st.warning(
+                    f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
+                    "Please try again in a few seconds."
+                )
+            else:
+                try:
+                    _just_evaluated = True
+                    run_evaluation(dois_to_process, development_mode, include_champion, include_fuji, include_fc)
+                finally:
+                    evaluation_slots.release()
+        else:
+            st.warning("Please enter at least one DOI.")
+
+# After an evaluation, rerun once so the results move to the top and the form
+# collapses (messages of the run are kept in run_notes).
+if _just_evaluated and st.session_state["dqv_by_doi"]:
+    st.rerun()
 
 # --- Upload to OxyGraph (demo dataset) ---
 # Disabled unless UPLOAD_PASSWORD is set in the environment (secure by default).
