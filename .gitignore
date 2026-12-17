@@ -41,3 +41,9 @@ fuji_result.json
 
 # Data folder of the old Apache Jena Fuseki container (replaced by Oxigraph)
 fuseki-data/
+
+# Server-only deploy scripts (kept on the server and locally, never on GitHub)
+deploy/
+
+# Agent briefing with server-specific setup (kept locally, never on GitHub)
+AGENTS.md
