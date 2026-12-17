@@ -38,3 +38,6 @@ wilkinson_result.html
 rdf_graph.html
 geckodriver.exe
 fuji_result.json
+
+# Data folder of the old Apache Jena Fuseki container (replaced by Oxigraph)
+fuseki-data/
