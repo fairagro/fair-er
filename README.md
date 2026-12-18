@@ -23,10 +23,13 @@ the agrosystem-research community.
   infrastructures (RDIs) at a glance.
 - **RDI Details** — FAIR scores per RDI with metric-level detail,
   FAIR-principle grouping and cross-service agreement analysis.
+- **Browse Publications** — search and filter all assessed publications (by
+  title, DOI, RDI, type and score) and open their stored results.
 - **Evaluate a Publication** — assess one or more publications by DOI with
   the three services, compare their scores per FAIR dimension (Findability,
   Accessibility, Interoperability, Reusability), and download the results as
-  RDF (Turtle, RDF/XML, N-Triples or JSON-LD).
+  RDF (Turtle, RDF/XML, N-Triples or JSON-LD). For DOIs already in the store
+  the latest stored results can be shown instead of evaluating again.
 - **SPARQL Explorer** — query and explore the linked data of the FAIR metrics
   and the evaluated repositories (read-only in demo mode).
 - **Service Status** — on-demand reachability check for the three external
@@ -77,7 +80,8 @@ the visitor only picks the services and starts the evaluation:
 ```
 
 Repeat `doi=` for several DOIs (up to 10). Full `https://doi.org/…` URLs and
-URL-encoded DOIs are accepted.
+URL-encoded DOIs are accepted. Add `&show=stored` to show the latest stored
+results right away instead of prefilling the form.
 
 ## Repository layout
 

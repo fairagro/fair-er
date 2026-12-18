@@ -340,7 +340,6 @@ def clear_results():
     Note: the per-session DOI budget is intentionally not reset here, so it
     cannot be circumvented by repeatedly clearing results.
     """
-    st.session_state["show_rdf"] = False
     st.session_state["dqv_by_doi"] = {}
     st.session_state["scores_by_doi"] = {}
     st.session_state["selected_doi"] = None
@@ -437,8 +436,6 @@ def _probe_failed_service(svc_key: str) -> tuple[str | None, bool]:
 
 
 # ── Session state ──────────────────────────────────────────────────────────────
-if "show_rdf" not in st.session_state:
-    st.session_state["show_rdf"] = False
 if "evaluation_attempted" not in st.session_state:
     st.session_state["evaluation_attempted"] = False
 if "dqv_by_doi" not in st.session_state:
@@ -522,67 +519,34 @@ if st.session_state["dqv_by_doi"]:
             # Fallback, e.g. for a session that predates the scores cache
             scores_by_metric = extract_scores_from_rdf(st.session_state["dqv_by_doi"][selected_doi])
             st.session_state["scores_by_doi"][selected_doi] = scores_by_metric
+        _graph = st.session_state["dqv_by_doi"][selected_doi]
         render_results(
-            build_overview(st.session_state["dqv_by_doi"][selected_doi]),
+            build_overview(_graph),
             scores_by_metric,
             selected_doi,
+            title=_resource_title(_graph),
+            graph_fig=build_rdf_graph_fig(_graph, selected_doi),
         )
     except Exception as e:
         st.error(f"Failed to render results for {selected_doi}: {e}")
 elif st.session_state["evaluation_attempted"]:
     st.warning("No valid chart available.")
 
-# ── Results: RDF graph visualization & downloads ─────────────────────────────
-# A flat box (no expander): the visibility of the graph is a session-state
-# toggle on the button, so a rerun can never collapse the section behind the
-# user's back.
+# ── Results: RDF download ──────────────────────────────────────────────────────
+# The RDF graph itself is shown in the results view (tab "Per metric").
 rdf_graph = st.session_state["dqv_by_doi"].get(selected_doi) if selected_doi else None
 
 if rdf_graph is not None:
-    with st.container(border=True):
-        st.markdown("**RDF graph & download**")
-        st.caption(
-            "One row per FAIR dimension, one dot per measured metric — "
-            "green: pass (1.0), yellow: partial, red: fail (0.0) — with a "
-            "tick to the service that measured it (blue: FAIR-Checker, "
-            "brown: FAIR Champion, teal: F-UJI), all services in one picture. Scroll "
-            "to zoom, drag to pan, hover for details."
-        )
-        # Primary = active (same chip pattern as the other pages); dark text
-        # keeps the green fill readable.
-        st.markdown(
-            """<style>
+    # Primary buttons with dark text: keeps the green fill readable (as before).
+    st.markdown(
+        """<style>
 div[data-testid="stButton"] button[kind="primary"] {
   color: #111 !important;
 }
 </style>""",
-            unsafe_allow_html=True,
-        )
-        if st.button(
-            "Visualize RDF Graph",
-            key="visualize_rdf_btn",
-            type="primary" if st.session_state["show_rdf"] else "secondary",
-        ):
-            st.session_state["show_rdf"] = not st.session_state["show_rdf"]
-
-        if st.session_state["show_rdf"]:
-            graph_fig = build_rdf_graph_fig(rdf_graph, selected_doi)
-            if graph_fig is not None:
-                # The resource name as plain text above the figure (a bare
-                # DOI reads like a hash code; an in-figure annotation would
-                # collide with the top row of metric labels).
-                title = _resource_title(rdf_graph)
-                if title:
-                    st.markdown(f"**{title}**")
-                st.caption(f"DOI: {selected_doi}")
-                st.plotly_chart(
-                    graph_fig,
-                    use_container_width=True,
-                    config={"displayModeBar": False, "scrollZoom": True},
-                )
-            else:
-                st.info("No metric measurements in this RDF graph to visualize.")
-
+        unsafe_allow_html=True,
+    )
+    with st.expander("Download the results as RDF"):
         download_format = st.selectbox(
             "Select the format to download the RDF representation:",
             list(FORMAT_MAPPING.keys()),
@@ -761,6 +725,8 @@ def run_evaluation(dois, development_mode, include_champion, include_fuji, inclu
 # `doi=` for several). The DOIs are only filled into the input field – the
 # visitor still picks the services and starts the evaluation. The parameter is
 # removed afterwards so later reruns do not overwrite the visitor's edits.
+# With `show=stored` (used by the Browse Publications page) the latest stored
+# results are shown right away; DOIs without stored results are prefilled.
 MAX_LINKED_DOIS = 10
 _linked_dois = []
 for _raw in st.query_params.get_all("doi"):
@@ -768,9 +734,37 @@ for _raw in st.query_params.get_all("doi"):
         _doi = normalize_doi_input(_part) if _part.strip() else ""
         if re.match(r"^10\.\d{4,9}/\S+$", _doi) and _doi not in _linked_dois:
             _linked_dois.append(_doi)
-if "doi" in st.query_params:
-    del st.query_params["doi"]
-    if _linked_dois:
+_show_stored = st.query_params.get("show") == "stored"
+if "show" in st.query_params:
+    del st.query_params["show"]
+# The Browse Publications page hands over its selection in the session.
+_opened = st.session_state.pop("open_stored_dois", None)
+if _opened:
+    _linked_dois, _show_stored = list(_opened), True
+if "doi" in st.query_params or _opened:
+    if "doi" in st.query_params:
+        del st.query_params["doi"]
+    if _linked_dois and _show_stored:
+        clear_results()
+        _stored = find_latest_runs(_linked_dois[:MAX_LINKED_DOIS])
+        for _doi, _run in _stored.items():
+            _graph = load_run(_doi, _run)
+            if _graph is None:
+                continue
+            st.session_state["dqv_by_doi"][_doi] = _graph
+            st.session_state["scores_by_doi"][_doi] = extract_scores_from_rdf(_graph)
+            st.session_state["run_notes"].append(
+                ("info", f"{_doi}: stored results from {_run['start'][:10]}.")
+            )
+        _missing = [d for d in _linked_dois[:MAX_LINKED_DOIS] if d not in st.session_state["dqv_by_doi"]]
+        if _missing:
+            st.session_state["doi_input"] = "\n".join(_missing)
+            st.session_state["run_notes"].append(
+                ("warning", f"No stored results for {', '.join(_missing)} – filled in below for a new evaluation.")
+            )
+        st.session_state["doi_index"] = 0
+        st.rerun()
+    elif _linked_dois:
         st.session_state["doi_input"] = "\n".join(_linked_dois[:MAX_LINKED_DOIS])
         st.info(
             ("DOIs" if len(_linked_dois) > 1 else "DOI")

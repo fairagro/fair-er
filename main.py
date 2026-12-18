@@ -37,6 +37,7 @@ pages = {
     "Analysis": [
         st.Page("app_pages/rdi_overview.py", title="RDI Overview", icon="🏠", default=True),
         st.Page("app_pages/rdi_evaluation.py", title="RDI Details", icon="📈"),
+        st.Page("app_pages/browse_publications.py", title="Browse Publications", icon="🗂️"),
         st.Page("app_pages/fair_evaluation.py", title="Evaluate a Publication", icon="📊"),
     ],
     "Advanced": advanced,

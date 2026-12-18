@@ -22,13 +22,51 @@ LEVEL_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 _CHART_COLORS = SERVICE_COLORS
 
 
-def render_results(overview: dict, scores: dict, doi: str) -> None:
-    st.markdown(f"### Result for `{doi}`")
+GRAPH_CAPTION = (
+    "One row per FAIR dimension, one dot per measured metric — green: pass (1.0), "
+    "yellow: partial, red: fail (0.0) — with a tick to the service that measured it "
+    "(blue: FAIR-Checker, brown: FAIR Champion, teal: F-UJI). Hover for details; "
+    "drag to pan, double-click to reset."
+)
+
+
+def render_results(overview: dict, scores: dict, doi: str,
+                   title: str | None = None, graph_fig: go.Figure | None = None) -> None:
+    """Result view: header, score cards, charts, priorities, all checks.
+
+    graph_fig is the per-metric graph (built by the page from the RDF); when
+    given it is the default chart, with the per-dimension bars as second tab.
+    """
+    st.markdown(f"### {title}" if title else f"### Result for `{doi}`")
+    meta = [f"DOI: [{doi}](https://doi.org/{doi})"]
+    if overview.get("object_type"):
+        meta.append(f"registered as: {overview['object_type']}")
+    st.caption(" · ".join(meta))
+
     _summary_cards(overview)
-    st.plotly_chart(_dimension_chart(scores), use_container_width=True)
-    entries = [e for tool_entries in overview["details"].values() for e in tool_entries]
-    _checks_table(entries)
+
+    if graph_fig is not None:
+        tab_metric, tab_dimension = st.tabs(["Per metric", "Per dimension"])
+        with tab_metric:
+            st.caption(GRAPH_CAPTION)
+            st.plotly_chart(
+                graph_fig,
+                use_container_width=True,
+                # No scroll zoom: in the middle of the page the mouse wheel
+                # must scroll the page, not zoom the graph.
+                config={"displayModeBar": False, "scrollZoom": False},
+            )
+        with tab_dimension:
+            st.plotly_chart(_dimension_chart(scores), use_container_width=True)
+    else:
+        st.plotly_chart(_dimension_chart(scores), use_container_width=True)
+
     _priorities(overview["priorities"])
+
+    entries = [e for tool_entries in overview["details"].values() for e in tool_entries]
+    if entries:
+        with st.expander(f"Show all {len(entries)} checks as a table"):
+            _checks_table(entries)
     if overview["unmapped"]:
         with st.expander(f"{len(overview['unmapped'])} metrics without an explanation"):
             st.code(", ".join(overview["unmapped"]))
@@ -132,7 +170,6 @@ def _checks_table(entries: list) -> None:
     tools_present = [TOOL_LABEL[t] for t in TOOL_ORDER
                      if any(e["tool"] == t for e in entries)]
 
-    st.markdown("#### All checks")
     c1, c2, c3 = st.columns(3)
     f_dim = c1.multiselect("Dimension", DIMENSIONS, default=DIMENSIONS)
     f_status = c2.multiselect(
