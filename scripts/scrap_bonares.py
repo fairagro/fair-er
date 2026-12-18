@@ -51,12 +51,12 @@ def fetch(query: str) -> dict:
     )
 
 
-def fetch_day(prefix: str, day: dt.date) -> list[dict]:
+def fetch_day(base: str, day: dt.date) -> list[dict]:
     """Drain a day that holds more than 25 DOIs by excluding known ones."""
     items = []
     excluded = []
     while True:
-        query = f"prefix:{prefix} AND created:[{day} TO {day}]"
+        query = f"({base}) AND created:[{day} TO {day}]"
         for doi in excluded:
             query += f' AND NOT doi:"{doi}"'
         batch = fetch(query).get("data", [])
@@ -69,29 +69,40 @@ def fetch_day(prefix: str, day: dt.date) -> list[dict]:
     return items
 
 
-def slice_dois(prefix: str, start: dt.date, end: dt.date) -> list[dict]:
+def slice_query(base: str, start: dt.date, end: dt.date) -> list[dict]:
+    """All DataCite records matching the query `base`, created start..end.
+
+    Also used by the other DataCite-based scrapers (e!DAL, Edaphobase, DWD).
+    """
     for _ in range(3):
-        query = f"prefix:{prefix} AND created:[{start} TO {end}]"
+        query = f"({base}) AND created:[{start} TO {end}]"
         body = fetch(query)
         total = body.get("meta", {}).get("total", 0)
         items = body.get("data", [])
         if total <= MAX_PER_RESPONSE:
             return items
         if start == end:
-            return fetch_day(prefix, start)
+            return fetch_day(base, start)
         middle = start + (end - start) // 2
-        left = slice_dois(prefix, start, middle)
-        right = slice_dois(prefix, middle + dt.timedelta(days=1), end)
+        left = slice_query(base, start, middle)
+        right = slice_query(base, middle + dt.timedelta(days=1), end)
         if len(left) + len(right) == total:
             return left + right
     raise RuntimeError(
-        f"slice {start}..{end} (prefix {prefix}) never reconciled its {total} DOIs"
+        f"slice {start}..{end} ({base}) never reconciled its {total} DOIs"
     )
+
+
+def slice_dois(prefix: str, start: dt.date, end: dt.date) -> list[dict]:
+    """All DataCite records of one DOI prefix, created start..end."""
+    return slice_query(f"prefix:{prefix}", start, end)
 
 
 def to_row(prefix: str, item: dict) -> dict:
     attrs = item["attributes"]
-    dates = {d["dateType"]: d["date"] for d in attrs.get("dates", [])}
+    types = attrs.get("types") or {}
+    # Some records (e.g. DWD) carry date entries without a "date" value.
+    dates = {d.get("dateType"): d.get("date") for d in attrs.get("dates") or []}
     titles = attrs.get("titles") or []
     return {
         "prefix": prefix,
@@ -101,6 +112,7 @@ def to_row(prefix: str, item: dict) -> dict:
         "publication_year": attrs.get("publicationYear"),
         "issued": dates.get("Issued"),
         "available": dates.get("Available"),
+        "resource_type": types.get("resourceTypeGeneral"),
         "state": attrs.get("state"),
         "url": attrs.get("url"),
     }
