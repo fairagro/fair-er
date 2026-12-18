@@ -9,7 +9,7 @@ doi,openagrar_id
 10.1594/PANGAEA.949114,openagrar_mods_00094470
 10.1594/PANGAEA.953752,openagrar_mods_00087530
 10.1594/PANGAEA.953888,openagrar_mods_00087541
-10.1594/PANGAEA.957630,openagrar_mods_00088718
+10.1594/PANGAEA.957630,openagrar_mods_00109919
 10.1594/PANGAEA.957633,openagrar_mods_00088656
 10.1594/PANGAEA.958427,openagrar_mods_00094442
 10.1594/PANGAEA.958432,openagrar_mods_00094472
@@ -72,6 +72,9 @@ doi,openagrar_id
 10.1594/PANGAEA.984016,openagrar_mods_00117280
 10.1594/PANGAEA.984019,openagrar_mods_00117281
 10.1594/PANGAEA.991546,openagrar_mods_00117277
+10.1594/PANGAEA.997752,openagrar_mods_00118764
+10.1594/PANGAEA.997753,openagrar_mods_00118760
+10.1594/PANGAEA.997754,openagrar_mods_00118763
 10.16904/envidat.428,openagrar_mods_00094307
 10.17590/20170616-134255,openagrar_mods_00027272
 10.17590/20170706-163344,openagrar_mods_00027676
@@ -180,6 +183,8 @@ doi,openagrar_id
 10.25826/Data20260706-105910-0,openagrar_mods_00116552
 10.25826/Data20260929-162039-0,openagrar_mods_00117888
 10.25826/Data20261022-175716-0,openagrar_mods_00118209
+10.25826/Data20261105-180145-0,openagrar_mods_00118572
+10.25826/Data20261211-084536-0,openagrar_mods_00119345
 10.25921/0ezc-q957,openagrar_mods_00118729
 10.25921/14cn-ma81,openagrar_mods_00118742
 10.25921/2fcc-y223,openagrar_mods_00118741
@@ -304,6 +309,8 @@ doi,openagrar_id
 10.3220/253-2026-222,openagrar_mods_00118054
 10.3220/253-2026-223,openagrar_mods_00118004
 10.3220/253-2026-244,openagrar_mods_00118569
+10.3220/253-2026-263,openagrar_mods_00119124
+10.3220/253-2026-274,openagrar_mods_00119462
 10.3220/253-2026-33,openagrar_mods_00113902
 10.3220/253-2026-34,openagrar_mods_00113903
 10.3220/253-2026-51,openagrar_mods_00105616
@@ -564,7 +571,7 @@ doi,openagrar_id
 10.3220/DATA20250205163923-0,openagrar_mods_00104905
 10.3220/DATA20250219095918-0,openagrar_mods_00105421
 10.32614/CRAN.package.ALFAM2,openagrar_mods_00097030
-10.32614/CRAN.package.sorcering,openagrar_mods_00100605
+10.32614/CRAN.package.sorcering,openagrar_mods_00108456
 10.4228/ZALF.DK.151,openagrar_mods_00065046
 10.4228/ZALF.DK.153,openagrar_mods_00097027
 10.4232/1.14335,openagrar_mods_00104075
@@ -670,6 +677,8 @@ doi,openagrar_id
 10.5073/20260421-161521-0,openagrar_mods_00115461
 10.5073/20260528-163339-0,openagrar_mods_00115983
 10.5073/20260624-171345-0,openagrar_mods_00116424
+10.5073/20260817-150257-0,openagrar_mods_00117164
+10.5073/20260831-154449-0,openagrar_mods_00117322
 10.5073/20260930-112247-0,openagrar_mods_00117893
 10.5073/20261103-163224-0,openagrar_mods_00118525
 10.5073/20261201-130928-0,openagrar_mods_00119087
@@ -717,6 +726,7 @@ doi,openagrar_id
 10.5281/zenodo.12790518,openagrar_mods_00102136
 10.5281/zenodo.12801430,openagrar_mods_00102239
 10.5281/zenodo.1316947,openagrar_mods_00051652
+10.5281/zenodo.13255987,openagrar_mods_00119650
 10.5281/zenodo.13271731,openagrar_mods_00105919
 10.5281/zenodo.13341104,openagrar_mods_00112873
 10.5281/zenodo.13616727,openagrar_mods_00111172
@@ -804,6 +814,7 @@ doi,openagrar_id
 10.5281/zenodo.17661804,openagrar_mods_00112060
 10.5281/zenodo.17806030,openagrar_mods_00113895
 10.5281/zenodo.17814169,openagrar_mods_00113868
+10.5281/zenodo.17880786,openagrar_mods_00119655
 10.5281/zenodo.17911158,openagrar_mods_00113601
 10.5281/zenodo.17949550,openagrar_mods_00114704
 10.5281/zenodo.17953127,openagrar_mods_00115531
@@ -826,9 +837,18 @@ doi,openagrar_id
 10.5281/zenodo.20597119,openagrar_mods_00116169
 10.5281/zenodo.20698510,openagrar_mods_00116513
 10.5281/zenodo.21097351,openagrar_mods_00116631
+10.5281/zenodo.22688654,openagrar_mods_00119557
+10.5281/zenodo.22688926,openagrar_mods_00119560
+10.5281/zenodo.22689196,openagrar_mods_00119558
 10.5281/zenodo.23500778,openagrar_mods_00118533
 10.5281/zenodo.23890530,openagrar_mods_00119135
+10.5281/zenodo.23983628,openagrar_mods_00119435
+10.5281/zenodo.24080507,openagrar_mods_00119440
+10.5281/zenodo.24283770,openagrar_mods_00119555
+10.5281/zenodo.24338339,openagrar_mods_00119551
 10.5281/zenodo.24461187,openagrar_mods_00119085
+10.5281/zenodo.24712499,openagrar_mods_00119556
+10.5281/zenodo.24923175,openagrar_mods_00119519
 10.5281/zenodo.3593988,openagrar_mods_00054857
 10.5281/zenodo.3593989,openagrar_mods_00088786
 10.5281/zenodo.3631123,openagrar_mods_00099698

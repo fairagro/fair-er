@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+from doi_list_output import write_doi_list
+
 OAI_URL = "https://www.openagrar.de/servlets/OAIDataProvider"
 OAI_SET = "GENRE:research_data"
 OUT_CSV = "data/rdi_metafiles/OpenAgrar/openagrar_dois_current.csv"
@@ -84,6 +86,7 @@ def main():
         for doi in sorted(dois):
             writer.writerow([doi, dois[doi]])
 
+    write_doi_list("openagrar", "OpenAgrar (JKI)", f"OpenAgrar OAI-PMH, set {OAI_SET}", dois)
     print(f"{len(dois)} unique DOIs written to {args.out}")
 
 

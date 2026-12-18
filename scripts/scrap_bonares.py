@@ -17,6 +17,8 @@ import datetime as dt
 import pandas as pd
 import requests
 
+from doi_list_output import write_doi_list
+
 API = "https://api.datacite.org/dois"
 PREFIXES = {
     "10.20387": "ZALF (BonaRes)",
@@ -114,6 +116,8 @@ def main():
     df = df.dropna(subset=["doi"]).drop_duplicates(subset=["doi"]).sort_values("doi")
     df = df.reset_index(drop=True)
     df.to_csv(OUT_CSV, index=False)
+    write_doi_list("bonares", "BonaRes (ZALF)",
+                   "DataCite API, prefixes " + " and ".join(PREFIXES), df["doi"])
     print(f"wrote {len(df)} unique DOIs to {OUT_CSV}")
 
 

@@ -10,6 +10,8 @@ import csv
 
 import requests
 
+from doi_list_output import write_doi_list
+
 API = "https://frl.publisso.de/find"
 QUERY = "contentType:researchData"
 WINDOW = 200
@@ -121,6 +123,10 @@ def main():
                 ]
             )
 
+    # Data DOIs and their associated publication DOIs: the store holds both.
+    write_doi_list("publisso", "PUBLISSO Repository for Life Sciences (ZB MED)",
+                   f"PUBLISSO FRL API, {QUERY} (with associated publications)",
+                   [doi for doi, _, _, _ in rows])
     data_dois = {d for d, t, _, _ in rows if t == "data"}
     print(f"{len(records)} research-data records, {len(rows)} DOI rows ({len(data_dois)} data DOIs)")
     print(f"wrote {OUT_CSV}")

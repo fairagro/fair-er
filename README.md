@@ -106,7 +106,9 @@ fair-er/
 ├── fairer/              # application logic (evaluation, DQV building, scores)
 ├── catalog/             # FAIRagro metric + service vocabulary (Turtle)
 ├── example_results/     # stored example DQV graphs used by the demo mode
-├── data/                # RDI source data (DOI lists, scraped metadata)
+├── data/                # RDI source data (DOI lists, scraped metadata);
+│                        #   data/dois/<rdi>.json: one DOI list per RDI,
+│                        #   written by the scrapers in scripts/
 ├── scripts/             # data-provenance and catalog-builder scripts (DOI
 │                        #   lists are harvested via the RDIs' public APIs /
 │                        #   OAI-PMH)
