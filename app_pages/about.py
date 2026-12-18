@@ -40,7 +40,7 @@ else:
         "      answers by querying the triplestore with SPARQL.\n"
     )
 features += (
-    "    - **Service Status**: On-demand reachability check for the three external evaluation services.\n"
+    "    - **Service Status**: Traffic-light status of the three external evaluation services, checked automatically on the server.\n"
     "    - **GitHub Repository**: Access the source code and documentation.\n"
 )
 st.markdown(features)

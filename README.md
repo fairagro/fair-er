@@ -32,8 +32,9 @@ the agrosystem-research community.
   the latest stored results can be shown instead of evaluating again.
 - **SPARQL Explorer** — query and explore the linked data of the FAIR metrics
   and the evaluated repositories (read-only in demo mode).
-- **Service Status** — on-demand reachability check for the three external
-  evaluation services.
+- **Service Status** — traffic-light status of the three external evaluation
+  services, checked on the server at most every 10 minutes and shared by all
+  visitors; unavailable services are deselected on the evaluation page.
 - **About** — the project, the services and their metric sets.
 - **AI Analysis** — ask questions about stored results in natural language;
   the assistant answers by querying the triplestore with SPARQL (hidden in

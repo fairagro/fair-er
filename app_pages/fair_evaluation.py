@@ -25,7 +25,6 @@ from fairer.overview_builder import build_overview
 from fairer.stored_results import find_latest_runs, load_run
 from fairer.results_ui import render_results
 from fairer import service_health
-from fairer.service_health import health_is_current, publish_health
 
 # Per-session limit on how many DOIs may be evaluated (protects the
 # external services from abuse, especially on public instances).
@@ -427,15 +426,12 @@ def _probe_failed_service(svc_key: str) -> tuple[str | None, bool]:
 
     Returns (status, just_checked). A fresh probe is only run when no check
     result is current anymore (TTL window), so a failing service is probed at
-    most once per window per run session.
+    most once per window (the result is shared with all visitors).
     """
-    health = st.session_state.get("service_health") or {}
-    entry = health.get(svc_key)
+    entry = service_health.shared_health().get(svc_key)
     just_checked = False
-    if entry is None or not health_is_current():
-        entry = service_health.SINGLE_CHECKS[svc_key]()
-        health = {**health, svc_key: entry}
-        publish_health(health, datetime.now())
+    if not service_health.entry_is_current(entry):
+        entry = service_health.check_one(svc_key)
         just_checked = True
     if entry["status"] == "ok":
         return None, just_checked
@@ -467,6 +463,12 @@ if "doi_budget" not in st.session_state:
 for _key in ("include_fuji", "include_champion", "include_fc"):
     if _key not in st.session_state:
         st.session_state[_key] = True
+
+# The shared service status (see fairer/service_health.py): an old result is
+# refreshed in the background without blocking the page; a new result
+# deselects unavailable services once (before the checkboxes are drawn).
+service_health.ensure_fresh()
+service_health.apply_health_to_selection()
 
 # ── Header ─────────────────────────────────────────────────────────────────────
 st.title("Evaluate a Publication")
@@ -837,18 +839,20 @@ with st.expander(
             + ". Enter DOIs such as 10.5447/ipk/2020/31 or https://doi.org/10.5447/ipk/2020/31."
         )
 
-    # One-line hint when the last check in this session found problems (display
-    # only – no probing; the full check lives on the Service Status page).
-    _health = st.session_state.get("service_health") or {}
+    # One-line warning when the shared status check found problems.
+    _health = service_health.shared_health()
     _health_problems = [
-        f"{_h['service']} ({_h['status']})"
-        for _h in (_health.get("fuji"), _health.get("champion"), _health.get("fc"))
-        if _h and _h["status"] != "ok"
+        f"{service_health.HEALTH_ICONS[_h['status']]} {service_health.SERVICE_NAMES[_k]} ({_h['status']})"
+        for _k, _h in _health.items()
+        if _h["status"] != "ok"
     ]
     if _health_problems:
-        st.caption(
-            f"Last service status check ({st.session_state.get('service_health_at', '?')}): "
-            f"{', '.join(_health_problems)} – see the Service Status page."
+        _checked = service_health.ago(max(_h["checked_at"] for _h in _health.values()))
+        st.warning(
+            f"Service status (checked {_checked}): {', '.join(_health_problems)} – "
+            "unavailable services are deselected below (you can re-enable them); "
+            "see the Service Status page.",
+            icon=":material/warning:",
         )
 
     # Checkboxes to select the evaluation services
