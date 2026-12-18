@@ -730,6 +730,32 @@ def run_evaluation(dois, development_mode, include_champion, include_fuji, inclu
     status_box.success("All requested DOIs processed.")
 
 
+# ── Deep link: prefill DOIs from the URL ──────────────────────────────────────
+# External sites (e.g. a publication search) can link to this page with one
+# or more DOIs, e.g. .../fair_evaluation?doi=10.5447/ipk/2020/31 (repeat
+# `doi=` for several). The DOIs are only filled into the input field – the
+# visitor still picks the services and starts the evaluation. The parameter is
+# removed afterwards so later reruns do not overwrite the visitor's edits.
+MAX_LINKED_DOIS = 10
+_linked_dois = []
+for _raw in st.query_params.get_all("doi"):
+    for _part in re.split(r"[,\s]+", _raw):
+        _doi = normalize_doi_input(_part) if _part.strip() else ""
+        if re.match(r"^10\.\d{4,9}/\S+$", _doi) and _doi not in _linked_dois:
+            _linked_dois.append(_doi)
+if "doi" in st.query_params:
+    del st.query_params["doi"]
+    if _linked_dois:
+        st.session_state["doi_input"] = "\n".join(_linked_dois[:MAX_LINKED_DOIS])
+        st.info(
+            ("DOIs" if len(_linked_dois) > 1 else "DOI")
+            + " from the link filled in below – choose the evaluation services and "
+            "start the evaluation."
+            + (f" Only the first {MAX_LINKED_DOIS} DOIs were taken over." if len(_linked_dois) > MAX_LINKED_DOIS else "")
+        )
+    else:
+        st.warning("The link contained no valid DOI.")
+
 # ── UI: inputs ─────────────────────────────────────────────────────────────────
 # The form is collapsed while results are shown and opens again when the
 # results are cleared (or when the visitor opens it for a new evaluation).
@@ -737,7 +763,7 @@ _just_evaluated = False
 _has_results = bool(st.session_state["dqv_by_doi"])
 with st.expander(
     "New evaluation" if _has_results else "Evaluate publications",
-    expanded=not _has_results,
+    expanded=not _has_results or bool(_linked_dois),
 ):
     # Two separate ways in: the stored examples show results instantly (no
     # service traffic, nothing to configure); own DOIs are always evaluated

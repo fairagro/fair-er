@@ -66,6 +66,19 @@ Two rules shape the averages:
 | **F-UJI**     | PANGAEA (FAIRsFAIR)                        | runs in the local Docker network                |
 | **FAIR Champion** | OStrails (successor of the deprecated FES) | `https://tools.ostrails.eu`                    |
 
+## Linking to an evaluation
+
+Other sites (e.g. a publication search) can send a DOI straight to the
+**Evaluate a Publication** page; the DOI is filled into the input field and
+the visitor only picks the services and starts the evaluation:
+
+```
+<app URL>/fair_evaluation?doi=10.5447/ipk/2020/31
+```
+
+Repeat `doi=` for several DOIs (up to 10). Full `https://doi.org/…` URLs and
+URL-encoded DOIs are accepted.
+
 ## Repository layout
 
 ```
