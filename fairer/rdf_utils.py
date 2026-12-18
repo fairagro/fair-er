@@ -52,6 +52,34 @@ def normalize_doi_input(raw: str) -> str:
     return s.rstrip("/")
 
 
+# A DOI: "10.", a registrant code, "/" and a suffix. The suffix allows the
+# characters real DOIs use (including the <>[] of old SICI DOIs) but nothing
+# that could change the URL it is put into: no whitespace, quotes, ?, #, @,
+# backslash or braces. Every request built from it goes to a fixed host
+# (doi.org, DataCite, Crossref, OpenAlex), so an entry can never make the
+# server contact an address of the visitor's choice.
+_DOI_CHARS = r"10\.\d{4,9}/[-._;()/:<>\[\]+A-Za-z0-9]+"
+_DOI_EXACT = re.compile(rf"^{_DOI_CHARS}$")
+_DOI_SEARCH = re.compile(_DOI_CHARS)
+
+
+def doi_from_input(raw: str) -> tuple[str | None, bool]:
+    """The DOI in one entry of the DOI field, and whether it had to be
+    pulled out of a longer text such as a repository link.
+
+    Returns (doi, extracted). doi is None when the entry holds no DOI;
+    then nothing may be requested for it.
+    """
+    text = normalize_doi_input(raw)
+    if _DOI_EXACT.match(text):
+        return text, False
+    match = _DOI_SEARCH.search(text)
+    if not match:
+        return None, False
+    # Punctuation glued to the end of a link or sentence is not part of it.
+    return match.group(0).rstrip(".,;:/"), True
+
+
 def validate_doi(doi: str) -> bool:
     doi_regex_primary = r'^10\.\d{4,9}/[-._;()/:A-Z0-9]+$'
     doi_regex_secondary = r'\b(10\.[0-9]{4,}(?:\.[0-9]+)*/(?:(?!["&\'])\S)+)\b'

@@ -20,7 +20,7 @@ from fairer.example_results import EXAMPLE_DOIS, load_example_graph
 
 from fairer import config
 from fairer.doi_to_dqv import create_dqv_representation  # Function to generate RDF representation
-from fairer.rdf_utils import extract_scores_from_rdf, normalize_doi_input  # Utility to extract scores from RDF
+from fairer.rdf_utils import doi_from_input, extract_scores_from_rdf, normalize_doi_input  # Utility to extract scores from RDF
 from fairer.overview_builder import build_overview
 from fairer.stored_results import find_latest_runs, load_run
 from fairer.results_ui import render_results
@@ -731,8 +731,8 @@ MAX_LINKED_DOIS = 10
 _linked_dois = []
 for _raw in st.query_params.get_all("doi"):
     for _part in re.split(r"[,\s]+", _raw):
-        _doi = normalize_doi_input(_part) if _part.strip() else ""
-        if re.match(r"^10\.\d{4,9}/\S+$", _doi) and _doi not in _linked_dois:
+        _doi = doi_from_input(_part)[0] if _part.strip() else None
+        if _doi and _doi not in _linked_dois:
             _linked_dois.append(_doi)
 _show_stored = st.query_params.get("show") == "stored"
 if "show" in st.query_params:
@@ -809,7 +809,26 @@ with st.expander(
         placeholder="10.4228/d7y2-tw27\n10.5447/ipk/2020/31",
         height=120,
     )
-    data_dois = [normalize_doi_input(line) for line in data_dois_text.splitlines() if line.strip()]
+    # Only DOIs are evaluated: a DOI inside a link (e.g. a repository page)
+    # is pulled out, anything else is dropped before any request is made.
+    data_dois, _pulled, _rejected = [], [], []
+    for _line in data_dois_text.splitlines():
+        if not _line.strip():
+            continue
+        _doi, _extracted = doi_from_input(_line)
+        if _doi is None:
+            _rejected.append(_line.strip())
+        elif _doi not in data_dois:
+            data_dois.append(_doi)
+            if _extracted:
+                _pulled.append(f"`{_doi}`")
+    if _pulled:
+        st.caption("DOI taken from the link: " + ", ".join(_pulled))
+    if _rejected:
+        st.warning(
+            "Not a DOI, skipped: " + ", ".join(f"`{_r[:80]}`" for _r in _rejected)
+            + ". Enter DOIs such as 10.5447/ipk/2020/31 or https://doi.org/10.5447/ipk/2020/31."
+        )
 
     # One-line hint when the last check in this session found problems (display
     # only – no probing; the full check lives on the Service Status page).

@@ -231,24 +231,10 @@ def get_datacite_doi_info(doi: str) -> dict:
     "N/A" values are returned (same shape as before).
     """
     doi = normalize_doi_input(doi)
-    # If it's a plain URL (not a DOI), fetch metadata from the JSON-LD directly
+    # Arbitrary URLs are not fetched: the server only contacts the fixed DOI
+    # services, never an address chosen by a visitor.
     if doi.startswith("http://") or doi.startswith("https://"):
-        import urllib.request, json
-        with urllib.request.urlopen(doi) as response:
-            jsonld = json.loads(response.read().decode())
-        return {
-            "title": _clean(jsonld.get("name")),
-            "authors": _clean(", ".join([a.get("name", "N/A") for a in jsonld.get("author", [])])),
-            "published_date": jsonld.get("datePublished", "N/A"),
-            "publisher": jsonld.get("publisher", {}).get("name", "N/A"),
-            "doi": doi,
-            "resource_type": jsonld.get("encodingFormat", "N/A"),
-            "description": (jsonld.get("description", ["N/A"])[0] if isinstance(jsonld.get("description"), list)
-                            else jsonld.get("description", "N/A")),
-            "subjects": ", ".join([k.get("name", "N/A") for k in jsonld.get("keywords", [])]) or "N/A",
-            "language": jsonld.get("inLanguage", "N/A"),
-            "funding_references": "N/A"
-        }
+        return _default(doi)
 
     for source, fetch in (("DataCite", _from_datacite),
                           ("Crossref", _from_crossref),
