@@ -11,7 +11,10 @@ the store. The guard has three layers:
 2. Keyword backstop – with comments, string literals and variables masked
    out, the first significant token must be a query keyword, so update
    statements can never slip through even if the parser changes.
-3. Result cap – SELECT / CONSTRUCT / DESCRIBE queries without a top-level
+3. No federated queries – SERVICE would make the store itself send HTTP
+   requests to any address, including internal services (SSRF), so it is
+   rejected both in the parse tree and as a keyword.
+4. Result cap – SELECT / CONSTRUCT / DESCRIBE queries without a top-level
    LIMIT get one appended, and an existing top-level LIMIT above the cap
    is reduced to it, so no query can pull unbounded result sets.
 """
@@ -24,7 +27,16 @@ from rdflib.plugins.sparql import parser as _sparql_parser
 MAX_ROWS = 1000
 
 # Tokens that may legally start a SPARQL query (case-insensitive).
-_ALLOWED_FIRST_TOKENS = ("SELECT", "ASK", "CONSTRUCT", "DESCRIBE", "PREFIX", "BASE", "SERVICE")
+_ALLOWED_FIRST_TOKENS = ("SELECT", "ASK", "CONSTRUCT", "DESCRIBE", "PREFIX", "BASE")
+
+# SERVICE as a keyword (not part of a prefixed name or an IRI), followed by
+# its target: an IRI, a variable, SILENT or a prefixed name.
+_SERVICE_KEYWORD = re.compile(r"(?<![\w:/#.\-])SERVICE\s+(?:SILENT\b|[<?$\w])", re.IGNORECASE)
+
+SERVICE_MESSAGE = (
+    "Federated queries (SERVICE) are not allowed in this instance: "
+    "queries can only read the data in this store."
+)
 
 
 class ReadOnlyQueryError(Exception):
@@ -113,6 +125,9 @@ def assert_readonly(query: str) -> str:
         raise ReadOnlyQueryError(message)
 
     masked = _mask_non_code(query)
+    if "ServiceGraphPattern" in repr(parsed) or _SERVICE_KEYWORD.search(masked):
+        raise ReadOnlyQueryError(SERVICE_MESSAGE)
+
     match = re.search(r"[A-Za-z_][A-Za-z0-9_]*", masked)
     first = match.group(0) if match else ""
     if first.upper() not in _ALLOWED_FIRST_TOKENS:

@@ -270,7 +270,8 @@ if config.demo:
     st.caption(
         "Read-only: only SELECT, ASK, CONSTRUCT and DESCRIBE queries are allowed; "
         f"result sets are capped at {MAX_ROWS} rows. "
-        "Write operations (INSERT, DELETE, LOAD, CLEAR, DROP, ...) are rejected."
+        "Write operations (INSERT, DELETE, LOAD, CLEAR, DROP, ...) and federated "
+        "queries (SERVICE) are rejected."
     )
 user_query = st.text_area("Enter your SPARQL query here or customize a template:", value=default_query, height=300)
 
