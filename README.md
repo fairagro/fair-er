@@ -114,7 +114,11 @@ cp .env.demo.example .env.demo   # adjust as needed
 docker compose -f docker-compose.demo.yaml up -d --build
 ```
 
-The app is then available on <http://localhost:8501>. In demo mode (`DEMO=1`)
+The app is then available on <http://localhost:8501>. The OxyGraph store has
+no authentication, so its port (7880) only listens on `127.0.0.1`: use it from
+the machine itself or through an SSH tunnel
+(`ssh -L 7880:127.0.0.1:7880 <server>`). Set `OXIGRAPH_NEXT_BIND=0.0.0.0` to
+open it to the network (`OXIGRAPH_BIND` / `FUJI_BIND` in `docker-compose.yaml`). In demo mode (`DEMO=1`)
 the **FAIR Evaluation** page can be tried against the precomputed example
 results in `example_results/` without any external service calls. Live
 evaluations call the three external services and store their results in the

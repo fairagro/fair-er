@@ -1,8 +1,13 @@
+# The triplestore and F-UJI have no authentication of their own, so their
+# host ports are bound to 127.0.0.1 (this machine only). Set OXIGRAPH_BIND /
+# FUJI_BIND to 0.0.0.0 to open them to the network. The app reaches both
+# through the internal docker network.
+
 services:
   oxigraph:
     image: ghcr.io/oxigraph/oxigraph:latest
     ports:
-      - "7878:7878"
+      - "${OXIGRAPH_BIND:-127.0.0.1}:7878:7878"
     volumes:
       - ./oxigraph-data:/data
     command: serve --location /data --bind 0.0.0.0:7878
@@ -31,7 +36,7 @@ services:
     # "latest" (4.x) braucht Playwright/Chromium, das im offiziellen Image fehlt
     image: fuji-local:3.5.0
     ports:
-      - "1071:1071"
+      - "${FUJI_BIND:-127.0.0.1}:1071:1071"
     environment:
       - ENABLE_CORS=true
     networks:

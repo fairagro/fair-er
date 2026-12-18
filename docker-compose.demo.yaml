@@ -1,13 +1,15 @@
 # Public demo deployment:
 #   docker compose -f docker-compose.demo.yaml up -d --build
 #
-# The Streamlit app (8501) and the triplestore are reachable from outside;
-# FUJI runs in the internal docker network without a published port.
-# The AI chat and SPARQL explorer pages are disabled via DEMO=1.
+# Only the Streamlit app (8501) is reachable from outside. FUJI runs in the
+# internal docker network without a published port. DEMO=1 hides the AI chat
+# page and makes the SPARQL explorer read-only.
 #
-# Host port for the triplestore is configurable via OXIGRAPH_NEXT_HOST_PORT
-# (default 7880). The app always reaches the store on the internal port
-# 7878.
+# The triplestore has no authentication: whoever reaches its port can change
+# or delete all data. Its host port (OXIGRAPH_NEXT_HOST_PORT, default 7880) is
+# therefore bound to 127.0.0.1 - reachable from this machine only (scripts,
+# an SSH tunnel). Set OXIGRAPH_NEXT_BIND=0.0.0.0 to open it to the network.
+# The app always reaches the store on the internal port 7878.
 #
 # Single OxyGraph store: 0.5.14 (service "oxigraph_next", port
 # OXIGRAPH_NEXT_HOST_PORT). During the store migration (ontology
@@ -19,10 +21,11 @@
 services:
   oxigraph_next:
     # The store; the app's OXIGRAPH_URL points here. Host port
-    # configurable via OXIGRAPH_NEXT_HOST_PORT (default 7880).
+    # configurable via OXIGRAPH_NEXT_HOST_PORT (default 7880), local only
+    # unless OXIGRAPH_NEXT_BIND says otherwise (see above).
     image: ghcr.io/oxigraph/oxigraph:0.5.14
     ports:
-      - "${OXIGRAPH_NEXT_HOST_PORT:-7880}:7878"
+      - "${OXIGRAPH_NEXT_BIND:-127.0.0.1}:${OXIGRAPH_NEXT_HOST_PORT:-7880}:7878"
     volumes:
       - ./oxigraph-data-next:/data
     command: serve --location /data --bind 0.0.0.0:7878
