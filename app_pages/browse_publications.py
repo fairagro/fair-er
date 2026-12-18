@@ -92,7 +92,14 @@ if table.empty:
 # ── Filters ────────────────────────────────────────────────────────────────────
 search = st.text_input("Search title or DOI", placeholder="e.g. soil, 10.20387/…")
 rdis = sorted(table["RDI"].unique())
-f_rdi = st.pills("RDI", rdis, selection_mode="multi", default=rdis) or []
+# The selection lives in session state, so it survives reruns; the RDI
+# Details page can hand over one RDI to preselect.
+_preset = st.session_state.pop("browse_rdi", None)
+if _preset in rdis:
+    st.session_state["browse_rdi_pick"] = [_preset]
+elif "browse_rdi_pick" not in st.session_state:
+    st.session_state["browse_rdi_pick"] = rdis
+f_rdi = st.pills("RDI", rdis, selection_mode="multi", key="browse_rdi_pick") or []
 types = [t for t in ("Dataset", "Other publication", "Unclear type") if t in set(table["Type"])]
 c1, c2 = st.columns(2)
 with c1:

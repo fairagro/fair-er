@@ -19,7 +19,8 @@ st.markdown(
     "publications, from 0 (no test passed) to 1 (all tests passed)."
 )
 
-scores_by_rdi = get_rdi_scores()
+with st.spinner("Computing the scores from the store – after data changes this can take a minute …"):
+    scores_by_rdi = get_rdi_scores()
 rows = []
 for rdi, info in scores_by_rdi.items():
     if info["status"] == "no_data":
@@ -28,7 +29,7 @@ for rdi, info in scores_by_rdi.items():
         {
             "RDI": rdi,
             "Publications": info.get("dataset_count", 0),
-            "Overall": info["all_tests_average"],
+            "Overall": info["overall"],
             **{d: info["dimension_scores"][d] for d in DIMENSIONS},
         }
     )
@@ -43,7 +44,11 @@ compare = pd.DataFrame(rows).set_index("RDI").sort_values("Overall", ascending=F
 c1, c2, c3 = st.columns(3)
 c1.metric("RDIs assessed", len(compare))
 c2.metric("Publications assessed", f"{int(compare['Publications'].sum()):,}")
-c3.metric("Highest overall score", f"{compare['Overall'].iloc[0]:.2f}", help=compare.index[0])
+c3.metric(
+    "Highest overall score",
+    f"{compare['Overall'].iloc[0]:.2f} · {rdi_short_name(compare.index[0])}",
+    help=compare.index[0],
+)
 
 # --- Heatmap: RDI x FAIR dimension ----------------------------------------
 st.subheader("Scores per FAIR dimension")
@@ -70,7 +75,11 @@ st.plotly_chart(fig, use_container_width=True)
 
 # --- Ranking ----------------------------------------------------------------
 st.subheader("Overall ranking")
-st.caption("Average over all tests of all three services.")
+st.caption(
+    "Per publication the mean of its three service scores (each service counts "
+    "equally, however many tests it runs), averaged over all publications of the RDI "
+    "– the same overall score as for a single evaluation."
+)
 ranking = compare["Overall"].sort_values(ascending=True)  # bars: best at the top
 fig = go.Figure(
     go.Bar(

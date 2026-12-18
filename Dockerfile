@@ -13,6 +13,11 @@ RUN pip install --no-cache-dir -r requirements_docker.txt
 # Copy the application into the container (see .dockerignore)
 COPY . .
 
+# Run as an unprivileged user, not root. The app writes caches and result
+# files below /app, so it owns that folder.
+RUN useradd --create-home --uid 10001 fairer && chown -R fairer:fairer /app
+USER fairer
+
 # Set environment variable to unbuffer Python output
 ENV PYTHONUNBUFFERED=1
 

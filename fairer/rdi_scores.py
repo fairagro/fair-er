@@ -149,6 +149,30 @@ def _count_non_datasets(dataset: str) -> int:
     return int(binding["c"]["value"])
 
 
+# How the overall score is computed; part of the cache key, so a changed rule
+# recomputes cached entries.
+OVERALL_RULE = "mean of publications, each the mean of its services"
+
+
+def overall_score(dataset: str) -> float | None:
+    """The overall score of an RDI, as on the other pages.
+
+    Per publication the mean of its service scores (each service counts
+    equally, however many tests it runs), then the mean over all
+    publications. This is the "Overall" of a single evaluation and of the
+    Browse Publications list, averaged over the RDI.
+    """
+    from fairer import rdi_insights  # local import: rdi_insights imports this module
+
+    matrix, _ = rdi_insights.get_matrix(dataset)
+    # Only the three current services (legacy rows keep their own names).
+    matrix = matrix[matrix["service"].isin(set(rdi_insights.SERVICE_NAMES.values()))]
+    if matrix.empty:
+        return None
+    per_service = matrix.groupby(["doi", "service"])["value"].mean()
+    return float(per_service.groupby("doi").mean().mean())
+
+
 def score_dataset(dataset: str) -> dict:
     """Average dimension scores over every measurement of a dataset.
 
@@ -165,7 +189,6 @@ def score_dataset(dataset: str) -> dict:
         timeout=300,
     )["results"]["bindings"]
     dim_scores = {}
-    weighted_sum = 0
     total = 0
     for binding in rows:
         dimension = binding["dim"]["value"].rsplit("#", 1)[-1].capitalize()
@@ -174,13 +197,14 @@ def score_dataset(dataset: str) -> dict:
         avg = float(binding["avg"]["value"])
         count = int(binding["n"]["value"])
         dim_scores[dimension] = avg
-        weighted_sum += avg * count
         total += count
     for dimension in DIMENSIONS:
         dim_scores.setdefault(dimension, 0.0)
+    overall = overall_score(dataset)
     return {
         "dimension_scores": dim_scores,
-        "all_tests_average": weighted_sum / total if total else 0.0,
+        "overall": overall if overall is not None else 0.0,
+        "overall_rule": OVERALL_RULE,
         "measurement_count": total,
         "dataset_count": _count_datasets(dataset),
         "service_coverage": _service_coverage(dataset),
@@ -227,6 +251,7 @@ def get_rdi_scores(force: bool = False) -> dict:
             and entry is not None
             and entry.get("triples") == triples
             and "dataset_count" in entry  # entries cached before the count existed
+            and entry.get("overall_rule") == OVERALL_RULE
             # a changed dataset-only rule changes the averages
             and entry.get("rules") == list(DATASET_ONLY_METRIC_PREFIXES)
             and cache.get("metrics_triples") == metrics_triples

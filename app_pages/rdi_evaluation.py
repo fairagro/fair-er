@@ -35,7 +35,8 @@ if force:
     rdi_scores.clear_cache()
     rdi_insights.clear_cache()
 
-scores_by_rdi = get_rdi_scores(force=force)
+with st.spinner("Computing the scores from the store – after data changes this can take a minute …"):
+    scores_by_rdi = get_rdi_scores(force=force)
 
 # Only RDIs that actually have data in the triplestore are selectable,
 # in alphanumerical (case-insensitive alphabetical) order.
@@ -105,11 +106,8 @@ def _styled_score_table(table: pd.DataFrame):
 
 with tab_overview:
     dim_scores = info["dimension_scores"]
-    scores = {
-        "All Tests Average": info["all_tests_average"],
-        **dim_scores,
-        "FAIR Dimensions Average": sum(dim_scores[d] for d in dim_scores) / 4,
-    }
+    # Overall as on the other pages, then the dimensions in F-A-I-R order.
+    scores = {"Overall": info["overall"], **{d: dim_scores[d] for d in DIMENSIONS}}
     df = pd.DataFrame({"Dimension": list(scores.keys()), "Score": list(scores.values())})
 
     st.subheader(f"{dataset_name} - Scores Chart")
@@ -136,11 +134,22 @@ with tab_overview:
     st.plotly_chart(fig, use_container_width=True)
 
     st.subheader(f"{dataset_name} - Scores Table")
-    st.table(df)
+    st.dataframe(
+        df,
+        hide_index=True,
+        use_container_width=False,
+        column_config={"Score": st.column_config.NumberColumn("Score", format="%.2f")},
+    )
+    st.caption(
+        "Overall: per publication the mean of its service scores (each service counts "
+        "equally), averaged over all publications. Dimensions: average of all tests "
+        "in that dimension."
+    )
 
     caption = (
         f"{info['dataset_count']:,} publications · "
-        f"{info['measurement_count']:,} measurements · as of {info['computed_at']}"
+        f"{info['measurement_count']:,} measurements · "
+        f"as of {str(info['computed_at']).replace('T', ' ')[:16]}"
     )
     if not config.demo:
         # Store details only matter to the person maintaining the triplestore.
@@ -164,7 +173,17 @@ with tab_overview:
                 f"{'it' if one else 'those'} are not counted, because its tests are designed "
                 "for datasets."
             )
+        if any(n < total for n in coverage.values()):
+            coverage_text += (
+                " A service without a result for a publication gave none in the evaluation "
+                "run (e.g. a time-out or an unreachable landing page)."
+            )
         st.caption(coverage_text)
+
+    # Straight to the list of this RDI's publications, filtered.
+    if st.button(f"Browse the {info['dataset_count']:,} publications of {rdi_short_name(dataset_name)}"):
+        st.session_state["browse_rdi"] = rdi_short_name(dataset_name)
+        st.switch_page("app_pages/browse_publications.py")
 
 with tab_metrics:
     st.subheader("Metrics in detail")
