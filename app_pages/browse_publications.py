@@ -90,22 +90,22 @@ if table.empty:
     st.stop()
 
 # ── Filters ────────────────────────────────────────────────────────────────────
-search = st.text_input("Search title or DOI", placeholder="e.g. soil, 10.20387/…")
+# All filters are bound to the URL (?q=soil&rdis=BonaRes&...), so a filtered
+# list can be linked and shared; RDI Details links here with ?rdis=<RDI>.
+# ("rdis", not "rdi": RDI Details already uses that key for its picker.)
+search = st.text_input("Search title or DOI", placeholder="e.g. soil, 10.20387/…",
+                       key="q", bind="query-params")
 rdis = sorted(table["RDI"].unique())
-# The selection lives in session state, so it survives reruns; the RDI
-# Details page can hand over one RDI to preselect.
-_preset = st.session_state.pop("browse_rdi", None)
-if _preset in rdis:
-    st.session_state["browse_rdi_pick"] = [_preset]
-elif "browse_rdi_pick" not in st.session_state:
-    st.session_state["browse_rdi_pick"] = rdis
-f_rdi = st.pills("RDI", rdis, selection_mode="multi", key="browse_rdi_pick") or []
+f_rdi = st.pills("RDI", rdis, selection_mode="multi", default=rdis,
+                 key="rdis", bind="query-params") or []
 types = [t for t in ("Dataset", "Other publication", "Unclear type") if t in set(table["Type"])]
 c1, c2 = st.columns(2)
 with c1:
-    f_type = st.pills("Type", types, selection_mode="multi", default=types) or []
+    f_type = st.pills("Type", types, selection_mode="multi", default=types,
+                      key="type", bind="query-params") or []
 with c2:
-    f_score = st.slider("Overall score", 0.0, 1.0, (0.0, 1.0), step=0.05)
+    f_score = st.slider("Overall score", 0.0, 1.0, (0.0, 1.0), step=0.05,
+                        key="score", bind="query-params")
 
 view = table[table["RDI"].isin(f_rdi) & table["Type"].isin(f_type)]
 if search.strip():

@@ -49,13 +49,18 @@ def render_results(overview: dict, scores: dict, doi: str,
         tab_metric, tab_dimension = st.tabs(["Per metric", "Per dimension"])
         with tab_metric:
             st.caption(GRAPH_CAPTION)
-            st.plotly_chart(
+            event = st.plotly_chart(
                 graph_fig,
                 width="stretch",
                 # No scroll zoom: in the middle of the page the mouse wheel
                 # must scroll the page, not zoom the graph.
                 config={"displayModeBar": False, "scrollZoom": False},
+                # A click on a metric dot shows that test below the graph.
+                on_select="rerun",
+                selection_mode="points",
+                key=f"metric_graph_{doi}",
             )
+            _clicked_metric(event)
         with tab_dimension:
             st.plotly_chart(_dimension_chart(scores), width="stretch")
     else:
@@ -70,6 +75,20 @@ def render_results(overview: dict, scores: dict, doi: str,
     if overview["unmapped"]:
         with st.expander(f"{len(overview['unmapped'])} metrics without an explanation"):
             st.code(", ".join(overview["unmapped"]))
+
+
+def _clicked_metric(event) -> None:
+    """Details of the metric dot clicked in the per-metric graph."""
+    points = event.selection.points if event and event.selection else []
+    data = next((p.get("customdata") for p in points if p.get("customdata")), None)
+    if not data:
+        st.caption("Click a metric dot to see its test here.")
+        return
+    label, service, value, definition = data
+    with st.container(border=True):
+        st.markdown(f"**{label}** · measured by {service} · result **{float(value):.2f}**")
+        if definition:
+            st.caption(definition)
 
 
 def _summary_cards(overview: dict) -> None:
@@ -87,37 +106,37 @@ def _summary_cards(overview: dict) -> None:
         "Below each score: ✅ passed · 🟡 partly met (counts as 0.5) · ❌ failed tests. "
         "F-UJI checks a metric with several sub-tests; they are averaged into one test per metric."
     )
-    # 2 x 2 grid: wide enough for the full service names and the test counts
-    # on one line (four narrow columns truncated "Champion" to "Cham…").
+    # Responsive grid: as many cards per row as fit with the full service
+    # name and the test counts on one line (narrower cards truncated
+    # "Champion" to "Cham…"); on a phone they stack.
     cards = [("Overall", None)] + [(TOOL_LABEL[t], t) for t in present]
     # Services whose tests only apply to datasets do not count for other
     # object types (see fairer/object_types.py); their card stays, greyed out.
     counted = [t for t in present if tools[t].get("applicable", True)] or present
-    for row_start in range(0, len(cards), 2):
-        cols = st.columns(2)
-        for col, (label, tool) in zip(cols, cards[row_start:row_start + 2]):
-            with col, st.container(border=True):
-                if tool is None:
-                    score = mean(tools[t]["overall"] for t in counted)
-                    counts = {s: sum(tools[t]["counts"][s] for t in counted)
-                              for s in ("pass", "partial", "fail")}
-                    help_text = ("Mean of the service scores – each service counts "
-                                 "equally, regardless of how many tests it runs.")
-                    if len(counted) < len(present):
-                        help_text += " Services designed for datasets only are left out."
-                else:
-                    score = tools[tool]["overall"]
-                    counts = tools[tool]["counts"]
-                    help_text = f"Average result of the {sum(counts.values())} {label} tests."
-                st.metric(label, f"{score:.2f}", help=help_text)
-                st.progress(score)
-                st.caption(_count_line(counts))
-                if tool is not None and not tools[tool].get("applicable", True):
-                    st.caption(
-                        f"⚠️ {label} tests are designed for datasets, and this DOI is "
-                        "registered as a publication (e.g. an article) – not counted in the "
-                        "overall score."
-                    )
+    grid = st.grid("auto", min_column_width=240, border=True)
+    for label, tool in cards:
+        with grid.cell():
+            if tool is None:
+                score = mean(tools[t]["overall"] for t in counted)
+                counts = {s: sum(tools[t]["counts"][s] for t in counted)
+                          for s in ("pass", "partial", "fail")}
+                help_text = ("Mean of the service scores – each service counts "
+                             "equally, regardless of how many tests it runs.")
+                if len(counted) < len(present):
+                    help_text += " Services designed for datasets only are left out."
+            else:
+                score = tools[tool]["overall"]
+                counts = tools[tool]["counts"]
+                help_text = f"Average result of the {sum(counts.values())} {label} tests."
+            st.metric(label, f"{score:.2f}", help=help_text)
+            st.progress(score)
+            st.caption(_count_line(counts))
+            if tool is not None and not tools[tool].get("applicable", True):
+                st.caption(
+                    f"⚠️ {label} tests are designed for datasets, and this DOI is "
+                    "registered as a publication (e.g. an article) – not counted in the "
+                    "overall score."
+                )
 
 
 def _count_line(counts: dict) -> str:

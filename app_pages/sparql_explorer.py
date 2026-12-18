@@ -278,8 +278,6 @@ user_query = st.text_area("Enter your SPARQL query here or customize a template:
 # Initialize session state for query results and page number
 if "query_results" not in st.session_state:
     st.session_state.query_results = None
-if "page_number" not in st.session_state:
-    st.session_state.page_number = 1
 
 # Function to execute SPARQL queries
 def _results_to_frame(results: dict) -> pd.DataFrame:
@@ -416,7 +414,7 @@ if execute_query:
                 "template": _template_label,
                 "modified": user_query.strip() != default_query.strip(),
             }
-            st.session_state.page_number = 1  # Reset to first page on new query
+            st.session_state["results_page"] = 1  # Reset to first page on new query
         except ReadOnlyQueryError as e:
             st.error(str(e))
         except Exception as e:
@@ -460,18 +458,19 @@ if st.session_state.query_results is not None:
             st.caption(_summary_line)
         if config.demo and total_rows >= MAX_ROWS:
             st.caption(f"Results are capped at {MAX_ROWS} rows.")
+        # The table comes first, the page selector below it (placeholder).
+        table_slot = st.empty()
         if total_rows > rows_per_page:
-            # Page selector, persistent with session state
-            max_pages = (total_rows // rows_per_page) + 1
-            st.session_state.page_number = st.number_input(
-                "Page number", min_value=1, max_value=max_pages, value=st.session_state.page_number, step=1
-            )
-            # Paginate results
-            start_row = (st.session_state.page_number - 1) * rows_per_page
-            end_row = start_row + rows_per_page
-            df = df.iloc[start_row:end_row]
+            max_pages = -(-total_rows // rows_per_page)  # rounded up
+            if st.session_state.get("results_page", 1) > max_pages:
+                st.session_state["results_page"] = 1
+            with st.container(horizontal_alignment="center"):
+                page = st.pagination(max_pages, key="results_page")
+            start_row = (page - 1) * rows_per_page
+            st.caption(f"Rows {start_row + 1}–{min(start_row + rows_per_page, total_rows)} of {total_rows}")
+            df = df.iloc[start_row:start_row + rows_per_page]
         _display, _config, _order = _prepare_results_table(df)
-        st.dataframe(
+        table_slot.dataframe(
             _display,
             hide_index=True,
             width="stretch",

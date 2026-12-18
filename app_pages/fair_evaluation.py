@@ -178,7 +178,7 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
     dim_x = -1.4
 
     conn_x, conn_y, conn_h = [], [], []
-    metric_x, metric_y, metric_color, metric_h = [], [], [], []
+    metric_x, metric_y, metric_color, metric_h, metric_data = [], [], [], [], []
     metric_label_x, metric_label_y, metric_label_t = [], [], []
     svc_dots: dict[str, list[tuple[float, float, str]]] = {}
     svc_ticks: dict[str, dict[str, list]] = {}
@@ -227,6 +227,8 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
             metric_color.append(_value_color(it["value"]))
             metric_h.append(
                 f"{it['label']}\n\n{it['definition']}\n\nMeasured by {it['service']}: {it['value']}")
+            # For the click details below the graph (fairer/results_ui.py).
+            metric_data.append([it["label"], it["service"], it["value"], it["definition"]])
             metric_label_x.append(mx)
             # Stagger labels in two heights: rows can hold ~40 metrics, so
             # alternating lines halve the label density.
@@ -235,13 +237,12 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
             # Each tick is an independent segment (None gap after it), so
             # plotly does not draw connecting lines between the ticks —
             # not within a row, and not between the dimension rows.
-            svc_ticks.setdefault(it["service"], {"x": [], "y": [], "h": []})
+            svc_ticks.setdefault(it["service"], {"x": [], "y": []})
             ticks = svc_ticks[it["service"]]
             ticks["x"].extend([mx, mx, None])
             ticks["y"].extend([y, y - 0.30, None])
-            ticks["h"].extend(["", f"{it['service']}: {it['value']}", ""])
             svc_dots.setdefault(it["service"], []).append(
-                (mx, y - 0.30, f"{it['service']} · {it['label']} = {it['value']}"))
+                (mx, y - 0.30, f"{it['service']} · {it['label']} = {it['value']}", metric_data[-1]))
             mx += 1.0
 
     fig = go.Figure()
@@ -254,7 +255,9 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
         fig.add_trace(go.Scatter(
             x=[x0, x1], y=[y, y], mode="lines",
             line=dict(color=color, width=2.5),
-            hovertext=[hover, hover], hoverinfo="text", showlegend=False,
+            # No hover/click on the spine: its end point lies on the last
+            # metric dot and would catch clicks meant for that dot.
+            hoverinfo="skip", showlegend=False,
         ))
     fig.add_trace(go.Scatter(
         x=conn_x, y=conn_y, mode="lines",
@@ -265,7 +268,9 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
         fig.add_trace(go.Scatter(
             x=ticks["x"], y=ticks["y"], mode="lines",
             line=dict(color=SERVICE_COLORS.get(svc, "#555867"), width=2),
-            hovertext=ticks["h"], hoverinfo="text", showlegend=False,
+            # No hover/click on the ticks: they start on the metric dot and
+            # would catch its clicks; the service dot shows the same value.
+            hoverinfo="skip", showlegend=False,
         ))
 
     # Service dots (one trace per service -> legend entries).
@@ -277,6 +282,7 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
                 line=dict(width=1, color="#ffffff"),
             ),
             hovertext=[p[2] for p in pts], hoverinfo="text",
+            customdata=[p[3] for p in pts],
             name=svc, legendgroup="service",
         ))
 
@@ -289,6 +295,7 @@ def build_rdf_graph_fig(rdf_graph, doi: str):
             line=dict(width=1, color="#ffffff"),
         ),
         hovertext=metric_h, hoverinfo="text", showlegend=False,
+        customdata=metric_data,
     ))
 
     # Dimension nodes and the DOI node on top.
