@@ -53,6 +53,10 @@ st.write(
     "and the dimension score is the average of its metric scores. A test that is only partly met counts as 0.5. "
     "All scores in the app use this 0–1 scale; counts of passed tests are always shown as counts, "
     "never as percentages.\n\n"
+    "Two rules shape the averages: F-UJI checks several metrics with more than one sub-test, and these "
+    "sub-tests are averaged into one result per metric. FAIR Champion's tests are designed for datasets, "
+    "so for a DOI registered as another publication type (e.g. a journal article or report) its results "
+    "are shown but left out of the averages; DOIs without a known type count as datasets.\n\n"
     "Because the tools use different metrics, their results are primarily meant to be compared side by side. "
     "The overall scores are a rough orientation: for a single publication, the overall score is the mean of "
     "the service scores (each service counts equally, however many tests it runs); for an RDI, it is the "
@@ -181,8 +185,23 @@ for svc in build_catalog():
             )
         st.markdown("".join(html), unsafe_allow_html=True)
 
-st.subheader("Contact")
-st.write("For more information, visit the [FAIRagro GitHub repository](https://github.com/fairagro/fair-er).")
+st.subheader("Links to share")
+st.markdown(
+    "Views can be shared as links: on RDI Details and Browse Publications the address in the browser "
+    "follows the current selection, and other sites can send DOIs straight to the evaluation. "
+    "Examples:\n\n"
+    "- `rdi_evaluation?rdi=BonaRes&tab=Metrics` – the metrics of one RDI\n"
+    "- `browse_publications?rdis=OpenAgrar&q=soil` – a filtered list of publications\n"
+    "- `fair_evaluation?doi=10.5447/ipk/2020/31` – a DOI prefilled for evaluation "
+    "(add `&show=stored` to show its latest stored results)"
+)
+
+st.subheader("Source code and project")
+st.write(
+    "FAIR-ER is open source: see the [GitHub repository](https://github.com/fairagro/fair-er) for the code, "
+    "documentation and issue tracker. It is developed in [FAIRagro](https://fairagro.net), the NFDI "
+    "consortium for agrosystem research."
+)
 
 # Footer
 st.markdown("---")
