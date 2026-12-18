@@ -63,7 +63,12 @@ def champion_evaluate_to_dict(data_doi: str | None = None) -> tuple[dict | None,
     except RequestException as e:
         return None, f"FAIR Champion evaluation failed: {e}"
 
-    if response.status_code != 200:
+    # 200 and 207 (Multi-Status) both carry the full test results; Champion
+    # answers 207 for many DOIs (e.g. BonaRes, e!DAL) without any error.
+    if response.status_code == 504:
+        return None, ("FAIR Champion timed out on its server (HTTP 504 after about 60 s) – "
+                      "the evaluation of this DOI takes longer than the service allows")
+    if response.status_code not in (200, 207):
         return None, f"Request failed with status code {response.status_code}"
 
     try:
