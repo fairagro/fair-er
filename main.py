@@ -8,7 +8,7 @@ from fairer import config
 # Ensure the repository root (where the ``fairer`` package lives) is on the
 # import path regardless of the working directory the server was started
 # from. Streamlit runs the pages in the same process, so this also covers
-# the ``from fairer import ...`` imports in pages/*.py.
+# the ``from fairer import ...`` imports in app_pages/*.py.
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
@@ -29,21 +29,21 @@ def _static(html: str) -> str:
 # Define pages, grouped by what the visitor wants to do. The app's main
 # purpose - the FAIRness of the FAIRagro RDIs - comes first; the RDI
 # Overview is the landing page.
-advanced = [st.Page("pages/sparql_explorer.py", title="SPARQL Explorer", icon="🔍")]
+advanced = [st.Page("app_pages/sparql_explorer.py", title="SPARQL Explorer", icon="🔍")]
 if not config.demo:
-    advanced.append(st.Page("pages/ai_chat.py", title="AI Analysis", icon="🤖"))
+    advanced.append(st.Page("app_pages/ai_chat.py", title="AI Analysis", icon="🤖"))
 
 pages = {
     "Analysis": [
-        st.Page("pages/rdi_overview.py", title="RDI Overview", icon="🏠", default=True),
-        st.Page("pages/rdi_evaluation.py", title="RDI Details", icon="📈"),
-        st.Page("pages/fair_evaluation.py", title="Evaluate a Publication", icon="📊"),
+        st.Page("app_pages/rdi_overview.py", title="RDI Overview", icon="🏠", default=True),
+        st.Page("app_pages/rdi_evaluation.py", title="RDI Details", icon="📈"),
+        st.Page("app_pages/fair_evaluation.py", title="Evaluate a Publication", icon="📊"),
     ],
     "Advanced": advanced,
     "Info": [
-        st.Page("pages/service_status.py", title="Service Status", icon="🩺"),
-        # st.Page("pages/resource_uploader.py", title="Resource Uploader", icon="📁"),
-        st.Page("pages/about.py", title="About", icon="ℹ️"),
+        st.Page("app_pages/service_status.py", title="Service Status", icon="🩺"),
+        # st.Page("app_pages/resource_uploader.py", title="Resource Uploader", icon="📁"),
+        st.Page("app_pages/about.py", title="About", icon="ℹ️"),
     ],
 }
 

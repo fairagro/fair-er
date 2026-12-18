@@ -114,4 +114,4 @@ for i, rdi in enumerate(compare.index):
     )
 
 if st.session_state.pop("rdi_open_details", False):
-    st.switch_page("pages/rdi_evaluation.py")
+    st.switch_page("app_pages/rdi_evaluation.py")

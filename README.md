@@ -84,7 +84,7 @@ URL-encoded DOIs are accepted.
 ```
 fair-er/
 ├── main.py              # Streamlit entry point (branded shell + navigation)
-├── pages/               # Streamlit pages (FAIR Evaluation, RDI, SPARQL, …)
+├── app_pages/           # Streamlit pages (FAIR Evaluation, RDI, SPARQL, …)
 ├── fairer/              # application logic (evaluation, DQV building, scores)
 ├── catalog/             # FAIRagro metric + service vocabulary (Turtle)
 ├── example_results/     # stored example DQV graphs used by the demo mode

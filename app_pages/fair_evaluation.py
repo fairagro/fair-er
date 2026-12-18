@@ -22,6 +22,7 @@ from fairer import config
 from fairer.doi_to_dqv import create_dqv_representation  # Function to generate RDF representation
 from fairer.rdf_utils import extract_scores_from_rdf, normalize_doi_input  # Utility to extract scores from RDF
 from fairer.overview_builder import build_overview
+from fairer.stored_results import find_latest_runs, load_run
 from fairer.results_ui import render_results
 from fairer import service_health
 from fairer.service_health import health_is_current, publish_health
@@ -344,6 +345,7 @@ def clear_results():
     st.session_state["scores_by_doi"] = {}
     st.session_state["selected_doi"] = None
     st.session_state["run_notes"] = []
+    st.session_state.pop("stored_choice", None)
 
 
 def _note(level: str, text: str) -> None:
@@ -352,6 +354,29 @@ def _note(level: str, text: str) -> None:
     which would otherwise drop it."""
     getattr(st, level)(text)
     st.session_state.setdefault("run_notes", []).append((level, text))
+
+
+def _evaluate_live(dois, include_champion, include_fuji, include_fc) -> bool:
+    """Run a live evaluation within the session budget and the parallel-run
+    limit. Returns True when the evaluation ran."""
+    if len(dois) > st.session_state["doi_budget"]:
+        st.error(
+            f"Session limit reached: a maximum of {DOIS_PER_SESSION_LIMIT} DOIs per browser session. "
+            "Please open a new tab or session."
+        )
+        return False
+    st.session_state["doi_budget"] -= len(dois)
+    if not evaluation_slots.acquire(blocking=False):
+        st.warning(
+            f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
+            "Please try again in a few seconds."
+        )
+        return False
+    try:
+        run_evaluation(dois, False, include_champion, include_fuji, include_fc)
+    finally:
+        evaluation_slots.release()
+    return True
 
 
 def _now_ts() -> str:
@@ -855,20 +880,59 @@ with st.expander(
         elif not (include_champion or include_fuji or include_fc):
             st.warning("Please select at least one evaluation service.")
         elif dois_to_process:
-            st.session_state["doi_budget"] -= len(dois_to_process)
-            if not evaluation_slots.acquire(blocking=False):
-                st.warning(
-                    f"{MAX_PARALLEL_EVALUATIONS} evaluations are already running in parallel on this instance. "
-                    "Please try again in a few seconds."
-                )
+            # Ask first when the store already holds results for some DOIs.
+            _stored = find_latest_runs(dois_to_process)
+            if _stored:
+                st.session_state["stored_choice"] = {
+                    "dois": dois_to_process,
+                    "stored": _stored,
+                    "services": (include_champion, include_fuji, include_fc),
+                }
             else:
-                try:
-                    _just_evaluated = True
-                    run_evaluation(dois_to_process, False, include_champion, include_fuji, include_fc)
-                finally:
-                    evaluation_slots.release()
+                _just_evaluated = _evaluate_live(
+                    dois_to_process, include_champion, include_fuji, include_fc
+                )
         else:
             st.warning("Please enter at least one DOI.")
+
+    # Results for some DOIs are already stored: show them or evaluate anew.
+    _choice = st.session_state.get("stored_choice")
+    if _choice:
+        _stored = _choice["stored"]
+        _lines = "\n".join(
+            f"- **{_doi}** – {_run['start'][:10]}, "
+            f"{', '.join(_run['services']) or 'no service results'}"
+            for _doi, _run in _stored.items()
+        )
+        _n = len(_stored)
+        st.info(
+            f"{'This publication has' if _n == 1 else f'{_n} of these publications have'} "
+            f"already been evaluated; the latest stored results are from:\n\n{_lines}\n\n"
+            "Show the stored results, or evaluate again with the selected services?"
+        )
+        _show_col, _new_col = st.columns(2)
+        _show = _show_col.button("Show stored results", type="primary", use_container_width=True)
+        _new = _new_col.button("Evaluate again", use_container_width=True)
+        if _show or _new:
+            del st.session_state["stored_choice"]
+            clear_results()
+            st.session_state["evaluation_attempted"] = True
+            _live = list(_choice["dois"])
+            if _show:
+                for _doi, _run in _stored.items():
+                    _graph = load_run(_doi, _run)
+                    if _graph is None:
+                        continue  # could not be loaded: evaluate it live instead
+                    st.session_state["dqv_by_doi"][_doi] = _graph
+                    st.session_state["scores_by_doi"][_doi] = extract_scores_from_rdf(_graph)
+                    st.session_state["selected_doi"] = _doi
+                    st.session_state.setdefault("run_notes", []).append(
+                        ("info", f"{_doi}: stored results from {_run['start'][:10]}, not evaluated again.")
+                    )
+                    _live.remove(_doi)
+                _just_evaluated = True
+            if _live:
+                _just_evaluated = _evaluate_live(_live, *_choice["services"]) or _just_evaluated
 
 # After an evaluation, rerun once so the results move to the top and the form
 # collapses (messages of the run are kept in run_notes).

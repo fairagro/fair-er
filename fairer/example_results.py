@@ -2,7 +2,7 @@
 
 Each file in ``example_results/`` is a complete DQV evaluation graph
 (FAIR Champion + F-UJI + FC) that the app produced for that DOI. The "See an
-example" buttons in ``pages/fair_evaluation.py`` load them
+example" buttons in ``app_pages/fair_evaluation.py`` load them
 instead of calling the external services, so the examples work without any
 network traffic.
 
