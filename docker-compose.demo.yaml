@@ -28,7 +28,15 @@ services:
       - "${OXIGRAPH_NEXT_BIND:-127.0.0.1}:${OXIGRAPH_NEXT_HOST_PORT:-7880}:7878"
     volumes:
       - ./oxigraph-data-next:/data
-    command: serve --location /data --bind 0.0.0.0:7878
+    # --timeout-s stops a SPARQL query on the server side: without it a query
+    # keeps running after the client gave up, so one expensive query could
+    # keep the store busy for good. The app's heaviest query takes ~20 s.
+    # Aggregations (COUNT, GROUP BY, ORDER BY) ignore the timeout, so the
+    # store also gets a CPU limit: a runaway query cannot slow down the rest
+    # of the machine. (On the public server a watchdog restarts the store
+    # when it stays at full load.)
+    cpus: ${OXIGRAPH_CPUS:-2}
+    command: serve --location /data --bind 0.0.0.0:7878 --timeout-s ${OXIGRAPH_TIMEOUT_S:-120}
     networks:
       - demo
     restart: always
