@@ -794,7 +794,7 @@ with st.expander(
     )
     _example_cols = st.columns(len(EXAMPLE_DOIS))
     for _col, (_label, _doi) in zip(_example_cols, EXAMPLE_DOIS.items()):
-        if _col.button(_label, key=f"example_{_label}", use_container_width=True):
+        if _col.button(_label, key=f"example_{_label}", width="stretch"):
             clear_results()
             st.session_state["evaluation_attempted"] = True
             _just_evaluated = True
@@ -924,8 +924,8 @@ with st.expander(
             "Show the stored results, or evaluate again with the selected services?"
         )
         _show_col, _new_col = st.columns(2)
-        _show = _show_col.button("Show stored results", type="primary", use_container_width=True)
-        _new = _new_col.button("Evaluate again", use_container_width=True)
+        _show = _show_col.button("Show stored results", type="primary", width="stretch")
+        _new = _new_col.button("Evaluate again", width="stretch")
         if _show or _new:
             del st.session_state["stored_choice"]
             clear_results()

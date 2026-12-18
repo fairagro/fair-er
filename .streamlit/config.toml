@@ -10,6 +10,8 @@ port = 8501
 baseUrlPath = ""               # uncomment this line for root /
 
 [browser]
+# No usage statistics to Streamlit (Snowflake) from the visitors' browsers.
+gatherUsageStats = false
 # serverAddress = "daten.ktbl.de"
 
 [theme]

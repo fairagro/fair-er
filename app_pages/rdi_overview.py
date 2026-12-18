@@ -71,7 +71,7 @@ fig.update_layout(
     height=max(220, 60 * len(heat) + 120),
     yaxis={"title": None, "autorange": "reversed"},  # best RDI on top
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # --- Ranking ----------------------------------------------------------------
 st.subheader("Overall ranking")
@@ -98,7 +98,7 @@ fig.update_layout(
     height=max(220, 50 * len(ranking) + 120),
     showlegend=False,
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # --- Jump to the details of one RDI ----------------------------------------
 st.subheader("RDI details")
@@ -119,7 +119,7 @@ for i, rdi in enumerate(compare.index):
         key=f"overview_open_{rdi}",
         on_click=_open_details,
         args=(rdi,),
-        use_container_width=True,
+        width="stretch",
     )
 
 if st.session_state.pop("rdi_open_details", False):

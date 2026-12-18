@@ -51,15 +51,15 @@ def render_results(overview: dict, scores: dict, doi: str,
             st.caption(GRAPH_CAPTION)
             st.plotly_chart(
                 graph_fig,
-                use_container_width=True,
+                width="stretch",
                 # No scroll zoom: in the middle of the page the mouse wheel
                 # must scroll the page, not zoom the graph.
                 config={"displayModeBar": False, "scrollZoom": False},
             )
         with tab_dimension:
-            st.plotly_chart(_dimension_chart(scores), use_container_width=True)
+            st.plotly_chart(_dimension_chart(scores), width="stretch")
     else:
-        st.plotly_chart(_dimension_chart(scores), use_container_width=True)
+        st.plotly_chart(_dimension_chart(scores), width="stretch")
 
     _priorities(overview["priorities"])
 
@@ -201,7 +201,7 @@ def _checks_table(entries: list) -> None:
 
     st.dataframe(
         table,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         height=full_table_height(len(table)),
         column_config={

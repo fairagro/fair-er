@@ -1,7 +1,7 @@
 # Runtime dependencies of the Streamlit app (Docker image only).
 # Kept in sync with requirements.txt minus the MCP/dev-only extras
 # (fastapi, uvicorn, SPARQLWrapper, beautifulsoup4, tabulate).
-streamlit~=1.41.1
+streamlit~=1.68.0
 plotly~=5.24.1
 rdflib~=7.1.3
 python-dotenv~=1.0.1

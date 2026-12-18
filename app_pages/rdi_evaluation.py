@@ -131,13 +131,13 @@ with tab_overview:
         showlegend=False,
         height=400,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader(f"{dataset_name} - Scores Table")
     st.dataframe(
         df,
         hide_index=True,
-        use_container_width=False,
+        width="content",
         column_config={"Score": st.column_config.NumberColumn("Score", format="%.2f")},
     )
     st.caption(
@@ -260,7 +260,7 @@ with tab_metrics:
             legend={"orientation": "h", "yanchor": "bottom", "y": 1.03},
             margin={"t": 50},
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     st.caption(
         "An avg. score of 0.000 means no publication of this RDI passed the test – the service "
@@ -279,7 +279,7 @@ with tab_metrics:
     with st.expander(f"Show all {len(table)} tests as a table"):
         st.dataframe(
             _styled_score_table(table),
-            use_container_width=True,
+            width="stretch",
             height=full_table_height(len(table)),
         )
 
@@ -308,7 +308,7 @@ with tab_principles:
         xaxis={"range": [0, 1]},
         height=760,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     mean_cols = [f"mean_{s}" for s in SERVICES]
     display = principle_rows[["principle", "name", *mean_cols, "doi_count"]].copy()
@@ -346,7 +346,7 @@ with tab_agreement:
         height=700,
         showlegend=False,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     mean_cols = [f"mean_{s}" for s in SERVICES]
     display = agreement_rows[

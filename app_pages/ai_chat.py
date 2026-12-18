@@ -656,7 +656,7 @@ if not st.session_state["chat_messages"] and "_pending_input" not in st.session_
     st.markdown("**Try one of these questions:**")
     cols = st.columns(2)
     for i, ex in enumerate(EXAMPLE_QUESTIONS):
-        if cols[i % 2].button(ex, key=f"ex_{i}", use_container_width=True):
+        if cols[i % 2].button(ex, key=f"ex_{i}", width="stretch"):
             st.session_state["_pending_input"] = ex
             st.rerun()
 elif st.button("🗑️ Clear conversation"):

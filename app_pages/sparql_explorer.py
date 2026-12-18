@@ -78,7 +78,7 @@ def _dataset_chip(label: str, col) -> None:
         type="primary" if active else "secondary",
         on_click=_select_dataset,
         args=(label,),
-        use_container_width=True,
+        width="stretch",
     )
 
 # Compact vertical rhythm inside the RDI dataset box, which is identified
@@ -183,7 +183,7 @@ for group_name, names in template_groups:
             type="primary" if _active else "secondary",
             on_click=_select_template,
             args=(_name,),
-            use_container_width=True,
+            width="stretch",
         )
 
 # Metric filter (FAIR metric catalog only): dimension x service, "All"
@@ -215,7 +215,7 @@ if is_fair:
             type="primary" if active else "secondary",
             on_click=_select_metric,
             args=(axis, option),
-            use_container_width=True,
+            width="stretch",
         )
 
     with st.container(border=True):
@@ -474,7 +474,7 @@ if st.session_state.query_results is not None:
         st.dataframe(
             _display,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config=_config,
             column_order=_order,
         )

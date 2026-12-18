@@ -123,7 +123,7 @@ st.caption(f"{len(view)} of {len(table)} publications · select a row to open it
 score_column = {"format": "%.2f", "min_value": 0.0, "max_value": 1.0}
 selection = st.dataframe(
     view.reset_index(drop=True),
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     height=min(35 * (len(view) + 1) + 3, 600),
     on_select="rerun",

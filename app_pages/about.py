@@ -16,21 +16,30 @@ st.write(
 st.subheader("Features")
 st.caption("What the individual pages of this app can do.")
 features = (
-    "    - **FAIR Evaluation**: Assess the FAIRness of one or more publications by DOI with three independent\n"
-    "      tools (FAIR Champion, F-UJI and FAIR-Checker), compare their scores per FAIR\n"
+    "    - **RDI Overview**: How FAIR the FAIRagro research data infrastructures (RDIs) are, side by\n"
+    "      side – per FAIR dimension and as an overall ranking.\n"
+    "    - **RDI Details**: The scores of one RDI with metric-level detail, FAIR-principle grouping and\n"
+    "      cross-service agreement analysis.\n"
+    "    - **Browse Publications**: Search and filter all assessed publications and open their stored\n"
+    "      results.\n"
+    "    - **Evaluate a Publication**: Assess the FAIRness of one or more publications by DOI with three\n"
+    "      independent tools (FAIR Champion, F-UJI and FAIR-Checker), compare their scores per FAIR\n"
     "      dimension, and download the results as RDF using the Data Quality Vocabulary (Turtle, RDF/XML,\n"
     "      N-Triples or JSON-LD).\n"
 )
-if not config.demo:
+if config.demo:
     features += (
-        "    - **AI Analysis**: Ask questions about stored evaluation results in natural language. The assistant\n"
-        "      answers by querying the triplestore with SPARQL.\n"
+        "    - **SPARQL Explorer**: Query and explore the linked data of the FAIR metrics and the evaluated\n"
+        "      repositories (read-only).\n"
+    )
+else:
+    features += (
         "    - **SPARQL Explorer**: Query and explore the linked data of the FAIR metrics and the evaluated\n"
         "      repositories.\n"
+        "    - **AI Analysis**: Ask questions about stored evaluation results in natural language. The assistant\n"
+        "      answers by querying the triplestore with SPARQL.\n"
     )
 features += (
-    "    - **RDI Evaluation**: FAIR scores for research data infrastructures (RDIs) with metric-level\n"
-    "      detail, FAIR-principle grouping and cross-service agreement analysis.\n"
     "    - **Service Status**: On-demand reachability check for the three external evaluation services.\n"
     "    - **GitHub Repository**: Access the source code and documentation.\n"
 )
@@ -45,9 +54,9 @@ st.write(
     "All scores in the app use this 0–1 scale; counts of passed tests are always shown as counts, "
     "never as percentages.\n\n"
     "Because the tools use different metrics, their results are primarily meant to be compared side by side. "
-    "The overall scores are a rough orientation: for a single dataset, the overall score is the mean of the "
-    "service scores (each service counts equally); for an RDI, it is the average over all tests of all "
-    "services, so services that run more tests weigh more."
+    "The overall scores are a rough orientation: for a single publication, the overall score is the mean of "
+    "the service scores (each service counts equally, however many tests it runs); for an RDI, it is the "
+    "average of these overall scores over all its publications."
 )
 
 # ── Services and their metrics in detail ──────────────────────────────────────
